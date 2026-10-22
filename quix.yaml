@@ -34,7 +34,7 @@ deployments:
     state:
       enabled: true
       size: 1
-    desiredStatus: Stopped
+    desiredStatus: Running
     network:
       serviceName: mongodb-statetest
       ports:
