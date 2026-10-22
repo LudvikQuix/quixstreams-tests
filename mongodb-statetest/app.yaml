@@ -1,0 +1,15 @@
+name: mongodb-statetest
+language: docker
+variables:
+  - name: MONGO_USER
+    inputType: FreeText
+    description: Root username the server is initialised with
+    defaultValue: admin
+    required: true
+  - name: MONGO_PASSWORD
+    inputType: Secret
+    description: Root password the server is initialised with
+    defaultValue: mongo_password
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

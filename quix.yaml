@@ -56,6 +56,35 @@ deployments:
         required: true
         value: /app/state/mongodb-v2
 
+  # Throwaway test of the quix-samples fix/docker-state-persistence MongoDB entrypoint.
+  # Own state volume and service name; remove once the test is done.
+  - name: MongoDB State Test
+    application: mongodb-statetest
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 800
+    state:
+      enabled: true
+      size: 1
+    network:
+      serviceName: mongodb-statetest
+      ports:
+        - port: 27017
+          targetPort: 27017
+    desiredStatus: Running
+    variables:
+      - name: MONGO_USER
+        inputType: FreeText
+        required: true
+        value: admin
+      - name: MONGO_PASSWORD
+        inputType: Secret
+        required: true
+        secretKey: mongo_password
+
   # Managed library item, no repo directory. Stores the signal/parameter lexicon and
   # (per CLAUDE.md D5) the dashboard's saved grid layouts, each under its own config
   # type. Needs the workspace secret `mongo_password` to exist before it can
