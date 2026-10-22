@@ -1,25 +1,11 @@
 # Quix Project Descriptor
-# Describes the data pipeline and resources of the SIL dashboard project.
-# Charter: CLAUDE.md. Phase 1 spec: dev-planning/parameter-contract/spec.md
-#
-# Pipeline:  Dashboard -> dashboard-in -> dc-battery-sim -> dashboard-out -> Dashboard
-#
-# Topic names are from the PIPELINE's point of view (CLAUDE.md section 2):
-# `dashboard-in` is what the dashboard SENDS, `dashboard-out` is what it READS.
-#
-# DEPLOY ORDER: MongoDB first, then the Dynamic Configuration Manager (it cannot
-# authenticate until Mongo is up and the `mongo_password` workspace secret exists),
-# then dc-battery-sim. The sim does not depend on the DCM today - it reads its own
-# signals.json / parameters.json from disk (CLAUDE.md D3) - so it can start at any
-# point.
+# This file describes the data pipeline and configuration of resources of a Quix Project.
 
 metadata:
   version: 2.0
 
+# This section describes the Deployments of the data pipeline
 deployments:
-  # Backing store for the Dynamic Configuration Manager's configuration documents.
-  # serviceName MUST stay `mongodb`: that is the host the DCM's mongoHost setting
-  # below resolves in-cluster.
   - name: MongoDB
     application: mongodb
     version: latest
@@ -31,33 +17,12 @@ deployments:
     state:
       enabled: true
       size: 1
+    desiredStatus: Running
     network:
       serviceName: mongodb
       ports:
         - port: 27017
           targetPort: 27017
-    desiredStatus: Running
-    variables:
-      - name: MONGO_INITDB_ROOT_USERNAME
-        inputType: FreeText
-        required: true
-        value: admin
-      # `secretKey` (not `value`) is the form the CLI emits and accepts for a Secret
-      # variable: it names the WORKSPACE SECRET to read, here the same `mongo_password`
-      # the DCM's mongoPasswordSecret points at, so both sides share one credential.
-      - name: MONGO_INITDB_ROOT_PASSWORD
-        inputType: Secret
-        required: true
-        secretKey: mongo_password
-      # Bump to an unused sibling (mongodb-v3, ...) to force a clean database with no
-      # shell in the container; the entry point never deletes the old directory.
-      - name: MONGO_DBPATH
-        inputType: FreeText
-        required: true
-        value: /app/state/mongodb-v2
-
-  # Throwaway test of the quix-samples fix/docker-state-persistence MongoDB entrypoint.
-  # Own state volume and service name; remove once the test is done.
   - name: MongoDB State Test
     application: mongodb-statetest
     version: latest
@@ -69,78 +34,37 @@ deployments:
     state:
       enabled: true
       size: 1
+    desiredStatus: Stopped
     network:
       serviceName: mongodb-statetest
       ports:
         - port: 27017
           targetPort: 27017
-    desiredStatus: Running
-    variables:
-      - name: MONGO_USER
-        inputType: FreeText
-        required: true
-        value: admin
-      - name: MONGO_PASSWORD
-        inputType: Secret
-        required: true
-        secretKey: mongo_password
-
-  # Managed library item, no repo directory. Stores the signal/parameter lexicon and
-  # (per CLAUDE.md D5) the dashboard's saved grid layouts, each under its own config
-  # type. Needs the workspace secret `mongo_password` to exist before it can
-  # authenticate to MongoDB.
   - name: Dynamic Configuration Manager
     application: DynamicConfiguration
     version: latest
     deploymentType: Managed
     resources:
-      cpu: 500
-      memory: 1000
-      replicas: 1
-    # serviceName is what gives the DCM in-cluster DNS. publicAccess/urlPrefix only
-    # controls the EXTERNAL hostname - setting it alone leaves the deployment with no
-    # internal name at all. No `ports:` here: a Managed deployment rejects them and the
-    # platform derives the port from the `port` setting below.
-    network:
-      serviceName: config-api-svc
+      limits:
+        cpu: 500
+        memory: 1000
     publicAccess:
       enabled: true
       urlPrefix: config-api-svc
-    # A Managed deployment configures itself through `configuration:`, not `variables:`.
-    # The keys are the library item's setting names, not env var names.
+    network:
+      serviceName: config-api-svc
     configuration:
       topic: config-updates
-      consumerGroup: config-api-v1
-      # The library item advertises a `mongoConnectionGroup` (VariableGroup) setting,
-      # but the sync validator on this cluster rejects it with "Configuration for
-      # variable 'MONGO_HOST' is required but not provided" even with the group created,
-      # populated and assigned. The individual settings below are the supported form here.
-      # mongoPasswordSecret names a WORKSPACE SECRET, not a literal password; that secret
-      # must hold the same value as MongoDB's MONGO_INITDB_ROOT_PASSWORD.
       mongoHost: mongodb
       mongoPort: 27017
       mongoUser: admin
       mongoPasswordSecret: mongo_password
       mongoDatabase: dcm
       mongoCollection: configurations
-      # `mongo` keeps blob storage off the DCM's critical path. `file` would make the
-      # Storage Gateway a hard dependency of configuration delivery. Lexicons and
-      # layouts are a few KB.
-      contentStore: mongo
-      workers: 1
-      port: 80
     plugin:
       embeddedView:
         enabled: true
         default: true
-
-  # The blackbox SIL plant. Consumes control commands on dashboard-in, publishes
-  # telemetry on dashboard-out at 1/SAMPLE_TIME Hz.
-  #
-  # Parameters below are the DEPLOYMENT BASELINE (CLAUDE.md D1). The 12 `tunable: true`
-  # entries are overwritten live by messages on dashboard-in and snap back to these
-  # values on restart. SAMPLE_TIME and Q_MAX_AH are `tunable: false` and can only be
-  # changed here.
   - name: DC Battery Sim
     application: dc-battery-sim
     version: latest
@@ -150,135 +74,18 @@ deployments:
         cpu: 300
         memory: 500
     desiredStatus: Running
-    variables:
-      - name: input
-        inputType: InputTopic
-        required: true
-        value: dashboard-in
-      - name: output
-        inputType: OutputTopic
-        required: true
-        value: dashboard-out
-      # Two documents since D9 - signals and parameters version independently in
-      # DCM, so the sim's own source of truth is two files with the same shape.
-      # Their model.name values must agree or the service refuses to start.
-      - name: SIGNALS_PATH
-        inputType: FreeText
-        value: signals.json
-      - name: PARAMETERS_PATH
-        inputType: FreeText
-        value: parameters.json
-      - name: LOG_LEVEL
-        inputType: FreeText
-        value: INFO
-      - name: APPLIED_ECHO_PERIOD_S
-        inputType: FreeText
-        value: "5"
-      # --- fixed parameters (tunable: false) ---
-      - name: Q_MAX_AH
-        inputType: FreeText
-        value: "100"
-      - name: SAMPLE_TIME
-        inputType: FreeText
-        value: "0.1"
-      # --- tunable parameter baselines ---
-      - name: A_THERMAL
-        inputType: FreeText
-        value: "0.0002"
-      - name: KT0
-        inputType: FreeText
-        value: "0"
-      - name: KT1
-        inputType: FreeText
-        value: "0"
-      - name: KT2
-        inputType: FreeText
-        value: "0.0278"
-      - name: KE
-        inputType: FreeText
-        value: "1.6"
-      - name: TAU1
-        inputType: FreeText
-        value: "1"
-      - name: TAU2
-        inputType: FreeText
-        value: "600"
-      - name: R0
-        inputType: FreeText
-        value: "0.0"
-      # R1/R2 non-zero per CLAUDE.md D2 - RC dynamics active out of the box.
-      - name: R1
-        inputType: FreeText
-        value: "0.1"
-      - name: R2
-        inputType: FreeText
-        value: "0.05"
-      - name: COOLANT_TEMP
-        inputType: FreeText
-        value: "20"
-      - name: MAX_BATTERY_TEMP
-        inputType: FreeText
-        value: "60"
-      # Watts each chiller/heater stage delivers. Setting 0 is always 0 W and has
-      # no parameter; these four are what stages 1 and 2 are worth.
-      - name: CHILLER_POWER_LOW
-        inputType: FreeText
-        value: "2500"
-      - name: CHILLER_POWER_HIGH
-        inputType: FreeText
-        value: "5000"
-      - name: HEATER_POWER_LOW
-        inputType: FreeText
-        value: "2500"
-      - name: HEATER_POWER_HIGH
-        inputType: FreeText
-        value: "5000"
-      # --- initial setpoints (input signals, overridden from dashboard-in) ---
-      - name: REQUESTED_POWER
-        inputType: FreeText
-        value: "-8000"
-      - name: AMBIENT_TEMP
-        inputType: FreeText
-        value: "15"
-      - name: CHILLER_SETTING
-        inputType: FreeText
-        value: "0"
-      - name: HEATER_SETTING
-        inputType: FreeText
-        value: "0"
-
-  # The dashboard. ONE deployment, ONE image, ONE process: the Next.js UI is built
-  # to a static export at image-build time and served by the same Python process
-  # that runs the QuixStreams consumer, so the page, the JSON API and the
-  # WebSocket all come from one origin - no CORS, no second public URL, no
-  # WebSocket-through-a-proxy hop. See dev-planning/dashboard-service/architecture.md.
-  #
-  # Reads dashboard-out (telemetry_in), writes dashboard-in (control_out) - the
-  # naming trap in CLAUDE.md section 2, inverted from the dashboard's point of view.
-  #
-  # Single replica is a CORRECTNESS requirement, not a sizing choice: all
-  # dashboard-out traffic carries one key so it lands on one partition, and a
-  # second replica in the same consumer group would be handed no partition and
-  # would serve blank charts to whichever browsers the ingress routed to it. If
-  # this ever has to scale, each replica needs its OWN consumer group.
-  #
-  # No `state:` block: the chart window is in memory (CLAUDE.md D6) and the SDF
-  # uses no stateful operation, so there is no RocksDB volume and no changelog.
   - name: SIL Dashboard
     application: dashboard
     version: latest
     deploymentType: Service
     resources:
       limits:
-        # Sized for uvicorn + the QS consumer + an 8 MB window + WS fan-out. The
-        # template default (200m / 500 MB) is too small for a Python process doing
-        # JSON at 10 Hz while serving static assets.
         cpu: 500
         memory: 1000
-    desiredStatus: Running
     publicAccess:
       enabled: true
       urlPrefix: sil-dashboard
+    desiredStatus: Running
     network:
       serviceName: sil-dashboard
       ports:
@@ -289,125 +96,22 @@ deployments:
         enabled: true
         hideHeader: true
         default: true
-      sidebarItem:
+      environmentItem:
         show: true
         label: SIL Dashboard
         icon: dashboard
         order: 0
-    variables:
-      - name: telemetry_in
-        inputType: InputTopic
-        required: true
-        value: dashboard-out
-      - name: control_out
-        inputType: OutputTopic
-        required: true
-        value: dashboard-in
-      # NOT the lexicon's model.name ("dc-battery-sim"): the sim keys its messages
-      # "battery-sim" (main.py:449). Until lexicon v1.1 carries model.instance_key
-      # this is the one piece of the plant contract that lives in a variable.
-      - name: PLANT_KEY
-        inputType: FreeText
-        required: true
-        value: battery-sim
-      # In-cluster DNS name of the DCM, from its network.serviceName above.
-      - name: CONFIG_API_URL
-        inputType: FreeText
-        required: true
-        value: http://config-api-svc
-      # Two DCM configurations, not one (D9). Parameters are tuned constantly and
-      # signals change only when the plant's interface does, so a combined config
-      # made every tuning write bump the signal lexicon's version too. Either can
-      # be absent: the dashboard degrades to that half and says which is missing.
-      - name: SIGNALS_TYPE
-        inputType: FreeText
-        required: true
-        value: sil-signals
-      - name: PARAMETERS_TYPE
-        inputType: FreeText
-        required: true
-        value: sil-parameters
-      # The one variable that names the plant, and the target_key of BOTH
-      # configurations. Swapping the model means seeding a new pair and changing
-      # this and PLANT_KEY - no dashboard code changes.
-      - name: LEXICON_TARGET_KEY
-        inputType: FreeText
-        required: true
-        value: dc-battery-sim
-      - name: LEXICON_REFRESH_S
-        inputType: FreeText
-        value: "900"
-      - name: LEXICON_BOOT_TIMEOUT_S
-        inputType: FreeText
-        value: "60"
-      # Self-starting: for each configuration the DCM does not have, the dashboard
-      # POSTs its bundled copy of the matching dc-battery-sim document once
-      # (create-only, never a replace) and reads it straight back. The two seed
-      # independently - neither waits on the other. Flip to "false" once the DCM
-      # is the managed source.
-      - name: LEXICON_SEED_ENABLED
-        inputType: FreeText
-        value: "true"
-      - name: SIGNALS_SEED_PATH
-        inputType: FreeText
-        value: seed/signals.json
-      - name: PARAMETERS_SEED_PATH
-        inputType: FreeText
-        value: seed/parameters.json
-      - name: HISTORY_SECONDS
-        inputType: FreeText
-        value: "60"
-      - name: HISTORY_MAX_SAMPLES
-        inputType: FreeText
-        value: "6000"
-      - name: WS_FLUSH_HZ
-        inputType: FreeText
-        value: "10"
-      - name: WS_QUEUE_MAX
-        inputType: FreeText
-        value: "20"
-      - name: WS_STALL_TIMEOUT_S
-        inputType: FreeText
-        value: "30"
-      - name: WRITE_COALESCE_MS
-        inputType: FreeText
-        value: "50"
-      - name: APPLIED_TIMEOUT_MS
-        inputType: FreeText
-        value: "7000"
-      - name: HTTP_PORT
-        inputType: FreeText
-        value: "8080"
-      - name: STATIC_DIR
-        inputType: FreeText
-        value: static
-      - name: DASHBOARD_CONSUMER_GROUP
-        inputType: FreeText
-        value: sil-dashboard
-      - name: LOG_LEVEL
-        inputType: FreeText
-        value: INFO
 
+# This section describes the Topics of the data pipeline
 topics:
-  # Control commands from the dashboard. Low volume - a message per user interaction.
-  # 1 partition: the sim is single-replica and command ordering must be total, since
-  # partial updates are applied in arrival order.
   - name: dashboard-in
     configuration:
       partitions: 1
       retentionInMinutes: 1440
-
-  # Telemetry from the sim at 10 Hz. 1 partition for the same ordering reason - a chart
-  # reading interleaved samples from two partitions would show time going backwards.
   - name: dashboard-out
     configuration:
       partitions: 1
       retentionInMinutes: 1440
-
-  # DCM configuration change events (lexicon + saved layouts). 1 partition: ordering of
-  # version events for one configuration must be total. Retention 30 days, not the 1 day
-  # default - the SDK rebuilds the whole version history from this topic on restart, so
-  # truncating it silently un-configures everything.
   - name: config-updates
     configuration:
       partitions: 1
