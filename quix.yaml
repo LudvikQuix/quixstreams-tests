@@ -393,6 +393,7 @@ deployments:
         description: Cap on collected records.
       - name: CONSUMER_GROUP
         description: Fresh per verdict run; PATCH it while the Job is Completed.
+        value: bundle_verdict_r1b
       - name: LOGLEVEL
         description: Logging level for the startup block.
 
