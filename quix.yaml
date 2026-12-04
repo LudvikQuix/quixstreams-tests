@@ -251,7 +251,7 @@ deployments:
       limits:
         cpu: 200
         memory: 300
-    desiredStatus: Running
+    desiredStatus: Stopped
     variables:
       - name: output
         description: Topic the JSON lists of readings are produced to (1 partition).
