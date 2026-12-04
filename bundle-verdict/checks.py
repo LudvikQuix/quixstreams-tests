@@ -51,7 +51,7 @@ def expand_raw(messages: list[dict]) -> list[dict]:
     readings = []
     for message in sorted(messages, key=lambda m: (m["_partition"], m["_offset"])):
         previous_has_ts = False
-        for reading in message["value"]:
+        for reading in message["_value"]:
             has_ts = "ts" in reading
             readings.append(
                 {
