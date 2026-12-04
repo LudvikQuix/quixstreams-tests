@@ -137,3 +137,28 @@ services:
         condition: service_healthy
       postgresql:
         condition: service_healthy
+
+  bundle-dashboard:
+    build:
+      context: ../../bundle-dashboard
+      dockerfile: dockerfile
+    ports: ["8080:8080"]
+    environment:
+      Quix__Broker__Address: redpanda:9092
+      verdict_input: bundle-verdict
+      windows_input: bundle-windows
+      updates_input: bundle-updates
+      raw_input: bundle-raw
+      POSTGRES_HOST: postgresql
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: bundle
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${BUNDLE_PG_PASSWORD:?set BUNDLE_PG_PASSWORD}
+      POSTGRES_TABLE_PREFIX: bundle_rows
+      CONSUMER_GROUP_PREFIX: bundle_dashboard
+      LOGLEVEL: INFO
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      postgresql:
+        condition: service_healthy

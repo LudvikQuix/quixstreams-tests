@@ -1,0 +1,84 @@
+name: bundle-dashboard
+language: python
+variables:
+  - name: verdict_input
+    inputType: InputTopic
+    description: >-
+      Bundle Verdict's output. One record per check plus the summary; the last record per
+      (run, check) wins, so a verdict rerun replaces the table.
+    defaultValue: bundle-verdict
+    required: true
+  - name: windows_input
+    inputType: InputTopic
+    description: >-
+      Bundle Transform's .final() output, drawn as the #1211 chart (count per window
+      start, one trace per device).
+    defaultValue: bundle-windows
+    required: true
+  - name: updates_input
+    inputType: InputTopic
+    description: >-
+      Bundle Transform's .current() output, drawn as the #1213 chart. A count that is not
+      the previous count + 1 marks the window as restarted, the same rule as V4.
+    defaultValue: bundle-updates
+    required: true
+  - name: raw_input
+    inputType: InputTopic
+    description: >-
+      The generator's topic. Its reading and missing-humidity counts are the baseline the
+      #1207 Postgres panel compares against.
+    defaultValue: bundle-raw
+    required: true
+  - name: POSTGRES_HOST
+    inputType: FreeText
+    description: >-
+      Host of Bundle PostgreSQL, as in Bundle Sink.
+    defaultValue: postgresql
+    required: true
+  - name: POSTGRES_PORT
+    inputType: FreeText
+    description: >-
+      80 in-cluster, 5432 locally, as in Bundle Sink.
+    defaultValue: "80"
+    required: true
+  - name: POSTGRES_DB
+    inputType: FreeText
+    description: >-
+      Database name, as in Bundle Sink.
+    defaultValue: bundle
+    required: true
+  - name: POSTGRES_USER
+    inputType: FreeText
+    description: >-
+      Database user, as in Bundle Sink.
+    defaultValue: admin
+    required: true
+  - name: POSTGRES_PASSWORD
+    inputType: Secret
+    description: >-
+      Workspace secret holding the database password, as in Bundle Sink.
+    defaultValue: postgres_password
+    required: true
+  - name: POSTGRES_TABLE_PREFIX
+    inputType: FreeText
+    description: >-
+      Must equal Bundle Sink's. Each run's counts come from public.<prefix>_<run_id>.
+    defaultValue: bundle_rows
+    required: true
+  - name: CONSUMER_GROUP_PREFIX
+    inputType: FreeText
+    description: >-
+      A random suffix is added on every start, so each start replays every topic from
+      earliest into memory. One empty group is left behind per start.
+    defaultValue: bundle_dashboard
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: >-
+      Logging level, also passed to logging.basicConfig so the startup block (including
+      the generated consumer group) reaches stdout.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

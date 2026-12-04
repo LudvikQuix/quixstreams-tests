@@ -1,0 +1,1 @@
+quixstreams[postgresql] @ git+https://github.com/quixio/quix-streams.git@033a89b785d7e73ba1f4c00cef9d25b017d50902
