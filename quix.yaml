@@ -256,8 +256,8 @@ deployments:
       - name: output
         description: Topic the JSON lists of readings are produced to (1 partition).
       - name: RUN_ID
-        value: r2
         description: Key, reading_id and table prefix; no hyphen; must equal Bundle Verdict's.
+        value: r2
       - name: DEVICE_COUNT
         description: Number of device keys, produced round-robin; one DCM config each.
       - name: MESSAGE_COUNT
@@ -299,7 +299,7 @@ deployments:
     state:
       enabled: true
       size: 1
-    desiredStatus: Stopped
+    desiredStatus: Running
     variables:
       - name: input
         description: The generator's topic; lists are split into one row per reading.
@@ -320,8 +320,8 @@ deployments:
       - name: GRACE_MS
         description: Grace period, > 0 to exercise PR 1213; must equal the verdict's.
       - name: CONSUMER_GROUP
-        value: bundle_transform_r2
         description: Consumer group; roots the state directory, bump it with RUN_ID.
+        value: bundle_transform_r2
       - name: LOGLEVEL
         description: Logging level for the startup block (state_dir) and LATE lines.
   - name: Bundle Sink
@@ -351,8 +351,8 @@ deployments:
       - name: POSTGRES_TABLE_PREFIX
         description: Rows go to <prefix>_<run_id>; must equal the verdict's.
       - name: CONSUMER_GROUP_NAME
-        value: bundle_sink_r2
         description: Consumer group; bump it with RUN_ID.
+        value: bundle_sink_r2
       - name: BATCH_SIZE
         description: Application commit_every; never 1, or PR 1207 cannot trigger.
       - name: BATCH_TIMEOUT
@@ -375,8 +375,8 @@ deployments:
       - name: output
         description: One record per check plus the summary.
       - name: RUN_ID
-        value: r2
         description: Run to judge; must equal the generator's.
+        value: r2
       - name: DURATION_MS
         description: Must equal Bundle Transform's.
       - name: STEP_MS
