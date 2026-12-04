@@ -299,7 +299,7 @@ deployments:
     state:
       enabled: true
       size: 1
-    desiredStatus: Running
+    desiredStatus: Stopped
     variables:
       - name: input
         description: The generator's topic; lists are split into one row per reading.
