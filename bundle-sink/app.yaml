@@ -1,0 +1,77 @@
+name: bundle-sink
+language: python
+variables:
+  - name: input
+    inputType: InputTopic
+    description: >-
+      Bundle Transform's row passthrough: one reading per record, plus row_ts, threshold
+      and unit.
+    defaultValue: bundle-rows
+    required: true
+  - name: POSTGRES_HOST
+    inputType: FreeText
+    description: >-
+      Host of Bundle PostgreSQL, its network serviceName.
+    defaultValue: postgresql
+    required: true
+  - name: POSTGRES_PORT
+    inputType: FreeText
+    description: >-
+      80 in-cluster (the deployment maps 80 onto 5432); 5432 locally.
+    defaultValue: "80"
+    required: true
+  - name: POSTGRES_DB
+    inputType: FreeText
+    description: >-
+      Database name; must equal Bundle PostgreSQL's POSTGRES_DB.
+    defaultValue: bundle
+    required: true
+  - name: POSTGRES_USER
+    inputType: FreeText
+    description: >-
+      Database user; must equal Bundle PostgreSQL's POSTGRES_USER.
+    defaultValue: admin
+    required: true
+  - name: POSTGRES_PASSWORD
+    inputType: Secret
+    description: >-
+      Workspace secret holding the password; the same secret Bundle PostgreSQL is
+      initialised with.
+    defaultValue: postgres_password
+    required: true
+  - name: POSTGRES_SCHEMA
+    inputType: FreeText
+    description: >-
+      Schema of the per-run table. Bundle Verdict reads from public, so keep it public.
+    defaultValue: public
+    required: true
+  - name: POSTGRES_TABLE_PREFIX
+    inputType: FreeText
+    description: >-
+      Each run writes to <POSTGRES_TABLE_PREFIX>_<run_id>, so every run gets a fresh
+      table. Must equal Bundle Verdict's POSTGRES_TABLE_PREFIX.
+    defaultValue: bundle_rows
+    required: true
+  - name: CONSUMER_GROUP_NAME
+    inputType: FreeText
+    description: >-
+      Kafka consumer group. Bump it with RUN_ID for a rerun.
+    defaultValue: bundle_sink_r1
+    required: true
+  - name: BATCH_SIZE
+    inputType: FreeText
+    description: >-
+      Application commit_every, i.e. the most rows in one sink batch. NEVER 1: a one-row
+      batch can never have a first row lacking humidity followed by one that has it, so
+      #1207 would never trigger.
+    defaultValue: "1000"
+    required: true
+  - name: BATCH_TIMEOUT
+    inputType: FreeText
+    description: >-
+      Application commit_interval in seconds; at L3 rates this is what closes a batch.
+    defaultValue: "1"
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

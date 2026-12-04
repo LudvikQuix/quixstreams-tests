@@ -1,0 +1,133 @@
+name: bundle-verdict
+language: python
+variables:
+  - name: raw_input
+    inputType: InputTopic
+    description: >-
+      The generator's topic, read with the plain json deserializer (not the split one
+      under test). Every expectation is derived from what landed here, so a generator
+      bug cannot hide inside its own expectation.
+    defaultValue: bundle-raw
+    required: true
+  - name: windows_input
+    inputType: InputTopic
+    description: >-
+      Bundle Transform's .final() output. V3 (#1211): no duplicate window, starts per
+      device advance by STEP_MS with no gap, last end after the device's last reading.
+    defaultValue: bundle-windows
+    required: true
+  - name: updates_input
+    inputType: InputTopic
+    description: >-
+      Bundle Transform's .current() output. V4 (#1213): per (key, start, end) the count
+      runs 1, 2, ..., n in offset order and never restarts.
+    defaultValue: bundle-updates
+    required: true
+  - name: output
+    inputType: OutputTopic
+    description: >-
+      Verdict topic. One record per check plus a summary record, produced with
+      app.get_producer() after app.run() returns.
+    defaultValue: bundle-verdict
+    required: true
+  - name: RUN_ID
+    inputType: FreeText
+    description: >-
+      Only records whose key starts with <RUN_ID>- are judged, and the Postgres table is
+      <POSTGRES_TABLE_PREFIX>_<RUN_ID>. Must equal the generator's RUN_ID.
+    defaultValue: r1
+    required: true
+  - name: DURATION_MS
+    inputType: FreeText
+    description: >-
+      Must equal Bundle Transform's DURATION_MS. V3 counts as exercised only when it is
+      not a multiple of STEP_MS.
+    defaultValue: "10000"
+    required: true
+  - name: STEP_MS
+    inputType: FreeText
+    description: >-
+      Must equal Bundle Transform's STEP_MS. V3's no-gap rule and V4's late bound use it.
+    defaultValue: "3000"
+    required: true
+  - name: GRACE_MS
+    inputType: FreeText
+    description: >-
+      Must equal Bundle Transform's GRACE_MS. V4 counts a reading late (its coverage)
+      when it lies more than GRACE_MS + STEP_MS behind the running maximum.
+    defaultValue: "2000"
+    required: true
+  - name: POSTGRES_HOST
+    inputType: FreeText
+    description: >-
+      Host of Bundle PostgreSQL, as in Bundle Sink.
+    defaultValue: postgresql
+    required: true
+  - name: POSTGRES_PORT
+    inputType: FreeText
+    description: >-
+      80 in-cluster, 5432 locally, as in Bundle Sink.
+    defaultValue: "80"
+    required: true
+  - name: POSTGRES_DB
+    inputType: FreeText
+    description: >-
+      Database name, as in Bundle Sink.
+    defaultValue: bundle
+    required: true
+  - name: POSTGRES_USER
+    inputType: FreeText
+    description: >-
+      Database user, as in Bundle Sink.
+    defaultValue: admin
+    required: true
+  - name: POSTGRES_PASSWORD
+    inputType: Secret
+    description: >-
+      Workspace secret holding the database password, as in Bundle Sink.
+    defaultValue: postgres_password
+    required: true
+  - name: POSTGRES_TABLE_PREFIX
+    inputType: FreeText
+    description: >-
+      Must equal Bundle Sink's. The verdict reads public.<prefix>_<RUN_ID>.
+    defaultValue: bundle_rows
+    required: true
+  - name: EXPECT_ENRICHMENT
+    inputType: FreeText
+    description: >-
+      true gates H1 (every device row has a DCM threshold); false reports H1 SKIPPED and
+      does not select the threshold column, which the sink never creates without the DCM.
+    defaultValue: "true"
+    required: true
+  - name: IDLE_TIMEOUT_S
+    inputType: FreeText
+    description: >-
+      Idle timeout of app.run() across the three input topics. RunTracker gives it a
+      60 s head start, so the Job prints nothing for about IDLE_TIMEOUT_S + 60 s.
+    defaultValue: "60"
+    required: true
+  - name: MAX_RECORDS
+    inputType: FreeText
+    description: >-
+      Cap on collected records (app.run(count=...)). The per-topic read counts in the
+      header make a truncated read visible.
+    defaultValue: "200000"
+    required: true
+  - name: CONSUMER_GROUP
+    inputType: FreeText
+    description: >-
+      FRESH PER VERDICT RUN, or the Job resumes from its committed offsets, reads nothing
+      and fails every check as not exercised. PATCH it while the Job is Completed.
+    defaultValue: bundle_verdict_r1
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: >-
+      Logging level, also passed to logging.basicConfig so the startup block reaches
+      stdout. The verdict table itself is printed.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

@@ -1,0 +1,84 @@
+name: bundle-transform
+language: python
+variables:
+  - name: input
+    inputType: InputTopic
+    description: >-
+      The generator's topic. Each value is a JSON list split into one row per reading by
+      JSONListDeserializer; each row is timestamped by its own ts, or the message's
+      Kafka timestamp when ts is absent (#1209).
+    defaultValue: bundle-raw
+    required: true
+  - name: config_topic
+    inputType: InputTopic
+    description: >-
+      The Bundle DCM's configuration-event topic, read by QuixConfigurationService.
+      An empty topic is legal (L2): every lookup then returns threshold/unit = null.
+    defaultValue: bundle-config
+    required: true
+  - name: rows_output
+    inputType: OutputTopic
+    description: >-
+      One record per reading plus row_ts (the row's timestamp), threshold and unit.
+      Key preserved. Consumed by Bundle Sink.
+    defaultValue: bundle-rows
+    required: true
+  - name: windows_output
+    inputType: OutputTopic
+    description: >-
+      Hopping .final(closing_strategy="partition") results with count, mean_temp,
+      humidity_n, device_id and run_id, keyed by device_id. Evidence for #1211.
+    defaultValue: bundle-windows
+    required: true
+  - name: updates_output
+    inputType: OutputTopic
+    description: >-
+      The same hopping window as .current(closing_strategy="partition") with count only,
+      keyed by device_id. A window reopened after its emit restarts at count 1 here, the
+      only visible sign of #1213.
+    defaultValue: bundle-updates
+    required: true
+  - name: CONFIG_TYPE
+    inputType: FreeText
+    description: >-
+      DCM configuration type of the threshold/unit fields. Must equal the generator's
+      CONFIG_TYPE.
+    defaultValue: bundle-device
+    required: true
+  - name: DURATION_MS
+    inputType: FreeText
+    description: >-
+      Hopping window duration. Must NOT be a multiple of STEP_MS - that is the #1211
+      trigger - and must equal Bundle Verdict's DURATION_MS.
+    defaultValue: "10000"
+    required: true
+  - name: STEP_MS
+    inputType: FreeText
+    description: >-
+      Hopping window step. Must equal Bundle Verdict's STEP_MS.
+    defaultValue: "3000"
+    required: true
+  - name: GRACE_MS
+    inputType: FreeText
+    description: >-
+      Grace period. Must be > 0 for #1213 to be exercised, and must equal Bundle
+      Verdict's GRACE_MS.
+    defaultValue: "2000"
+    required: true
+  - name: CONSUMER_GROUP
+    inputType: FreeText
+    description: >-
+      Kafka consumer group. It also roots the state directory, so bumping it with RUN_ID
+      gives a rerun fresh window stores and fresh changelogs.
+    defaultValue: bundle_transform_r1
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: >-
+      Logging level, also passed to logging.basicConfig so the startup block (including
+      state_dir next to Quix__Deployment__State__Path) and the LATE lines reach stdout.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

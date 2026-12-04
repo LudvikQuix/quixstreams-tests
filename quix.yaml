@@ -174,6 +174,431 @@ deployments:
         value: r5
       - name: CONSUMER_GROUP
         value: sv2_r5
+  - name: Bundle MongoDB
+    application: mongodb
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 800
+    state:
+      enabled: true
+      size: 1
+    network:
+      serviceName: mongodb
+      ports:
+        - port: 27017
+          targetPort: 27017
+    desiredStatus: Stopped
+    variables:
+      - name: MONGO_USER
+        inputType: FreeText
+        description: Root user mongod is initialised with; the DCM's mongoUser must match.
+        required: true
+        value: admin
+      - name: MONGO_PASSWORD
+        inputType: Secret
+        description: Root password; the same workspace secret as the DCM's mongoPasswordSecret.
+        required: true
+        secretKey: mongo_password
+      - name: MONGO_DBPATH
+        inputType: FreeText
+        description: mongod data directory on the state volume; bump it for an empty database.
+        required: true
+        value: /app/state/mongodb-v1
+  - name: Bundle DCM
+    application: DynamicConfiguration
+    version: latest
+    deploymentType: Managed
+    resources:
+      cpu: 500
+      memory: 1000
+      replicas: 1
+    network:
+      serviceName: config-api-svc
+    configuration:
+      topic: bundle-config
+      consumerGroup: bundle-config-api
+      mongoHost: mongodb
+      mongoPort: 27017
+      mongoUser: admin
+      mongoPasswordSecret: mongo_password
+      mongoDatabase: bundle_dcm
+      mongoCollection: configurations
+      contentStore: mongo
+      workers: 1
+      port: 80
+  - name: Bundle PostgreSQL
+    application: postgresql
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    state:
+      enabled: true
+      size: 2
+    network:
+      serviceName: postgresql
+      ports:
+        - port: 80
+          targetPort: 5432
+    desiredStatus: Stopped
+    variables:
+      - name: POSTGRES_USER
+        inputType: FreeText
+        description: Superuser the server is initialised with; sink and verdict connect as it.
+        required: true
+        value: admin
+      - name: POSTGRES_PASSWORD
+        inputType: Secret
+        description: Superuser password; the same workspace secret the sink and verdict read.
+        required: true
+        secretKey: postgres_password
+      - name: POSTGRES_DB
+        inputType: FreeText
+        description: Database created at initialisation; holds one table per run.
+        required: true
+        value: bundle
+      - name: PGDATA
+        inputType: FreeText
+        description: Data directory on the state volume; bump it for an empty server.
+        required: true
+        value: /app/state/pgdata-v1
+  - name: Bundle Generator
+    application: bundle-generator
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 300
+    desiredStatus: Stopped
+    variables:
+      - name: output
+        inputType: OutputTopic
+        description: Topic the JSON lists of readings are produced to (1 partition).
+        required: true
+        value: bundle-raw
+      - name: RUN_ID
+        inputType: FreeText
+        description: Key, reading_id and table prefix; no hyphen; must equal Bundle Verdict's.
+        required: true
+        value: r1
+      - name: DEVICE_COUNT
+        inputType: FreeText
+        description: Number of device keys, produced round-robin; one DCM config each.
+        required: true
+        value: "4"
+      - name: MESSAGE_COUNT
+        inputType: FreeText
+        description: Messages before the closer; each carries 1-3 readings.
+        required: true
+        value: "2400"
+      - name: TICK_MS
+        inputType: FreeText
+        description: Event-time step between consecutive messages.
+        required: true
+        value: "250"
+      - name: PRODUCE_RATE_MS
+        inputType: FreeText
+        description: Wall-clock sleep after each message; equal to TICK_MS keeps realtime.
+        required: true
+        value: "250"
+      - name: TS_LESS_PCT
+        inputType: FreeText
+        description: Percentage of readings without a ts key (#1209 trigger).
+        required: true
+        value: "25"
+      - name: HUMIDITY_MISSING_PCT
+        inputType: FreeText
+        description: Percentage of readings with humidity absent or null (#1207 trigger).
+        required: true
+        value: "40"
+      - name: LATE_PCT
+        inputType: FreeText
+        description: Percentage of readings whose ts lies LATE_DELAY_MS behind (#1213 trigger).
+        required: true
+        value: "5"
+      - name: LATE_DELAY_MS
+        inputType: FreeText
+        description: Must lie in (GRACE_MS + STEP_MS, DURATION_MS + GRACE_MS) = (5000, 12000).
+        required: true
+        value: "8000"
+      - name: CLOSER_JUMP_MS
+        inputType: FreeText
+        description: Closer offset past the last message; pushes the watermark past every window.
+        required: true
+        value: "60000"
+      - name: SEED
+        inputType: FreeText
+        description: Seed of the single random.Random behind every draw.
+        required: true
+        value: "20261204"
+      - name: BASE_MS
+        inputType: FreeText
+        description: Event-time origin in epoch ms; blank means now at process start.
+        required: false
+        value: ""
+      - name: CONFIG_API_URL
+        inputType: FreeText
+        description: Base URL of the Bundle DCM; blank skips seeding.
+        required: false
+        value: http://config-api-svc
+      - name: CONFIG_TYPE
+        inputType: FreeText
+        description: DCM configuration type; must equal Bundle Transform's.
+        required: true
+        value: bundle-device
+      - name: CONFIG_SETTLE_S
+        inputType: FreeText
+        description: Seconds to wait after seeding before the first reading.
+        required: true
+        value: "15"
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Logging level for the startup block, SEEDED lines and RUN COMPLETE.
+        required: true
+        value: INFO
+  - name: Bundle Transform
+    application: bundle-transform
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    state:
+      enabled: true
+      size: 1
+    desiredStatus: Stopped
+    variables:
+      - name: input
+        inputType: InputTopic
+        description: The generator's topic; lists are split into one row per reading.
+        required: true
+        value: bundle-raw
+      - name: config_topic
+        inputType: InputTopic
+        description: The Bundle DCM's configuration-event topic.
+        required: true
+        value: bundle-config
+      - name: rows_output
+        inputType: OutputTopic
+        description: One record per reading plus row_ts, threshold and unit.
+        required: true
+        value: bundle-rows
+      - name: windows_output
+        inputType: OutputTopic
+        description: Hopping .final(closing_strategy="partition") results (#1211).
+        required: true
+        value: bundle-windows
+      - name: updates_output
+        inputType: OutputTopic
+        description: Hopping .current(closing_strategy="partition") updates (#1213).
+        required: true
+        value: bundle-updates
+      - name: CONFIG_TYPE
+        inputType: FreeText
+        description: DCM configuration type of threshold/unit; must equal the generator's.
+        required: true
+        value: bundle-device
+      - name: DURATION_MS
+        inputType: FreeText
+        description: Hopping duration; not a multiple of STEP_MS; must equal the verdict's.
+        required: true
+        value: "10000"
+      - name: STEP_MS
+        inputType: FreeText
+        description: Hopping step; must equal the verdict's.
+        required: true
+        value: "3000"
+      - name: GRACE_MS
+        inputType: FreeText
+        description: Grace period, > 0 to exercise PR 1213; must equal the verdict's.
+        required: true
+        value: "2000"
+      - name: CONSUMER_GROUP
+        inputType: FreeText
+        description: Consumer group; roots the state directory, bump it with RUN_ID.
+        required: true
+        value: bundle_transform_r1
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Logging level for the startup block (state_dir) and LATE lines.
+        required: true
+        value: INFO
+  - name: Bundle Sink
+    application: bundle-sink
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    desiredStatus: Stopped
+    variables:
+      - name: input
+        inputType: InputTopic
+        description: Bundle Transform's row passthrough.
+        required: true
+        value: bundle-rows
+      - name: POSTGRES_HOST
+        inputType: FreeText
+        description: Host of Bundle PostgreSQL.
+        required: true
+        value: postgresql
+      - name: POSTGRES_PORT
+        inputType: FreeText
+        description: 80 in-cluster (mapped onto 5432).
+        required: true
+        value: "80"
+      - name: POSTGRES_DB
+        inputType: FreeText
+        description: Database name; must equal Bundle PostgreSQL's.
+        required: true
+        value: bundle
+      - name: POSTGRES_USER
+        inputType: FreeText
+        description: Database user; must equal Bundle PostgreSQL's.
+        required: true
+        value: admin
+      - name: POSTGRES_PASSWORD
+        inputType: Secret
+        description: Database password; the same workspace secret as Bundle PostgreSQL's.
+        required: true
+        secretKey: postgres_password
+      - name: POSTGRES_SCHEMA
+        inputType: FreeText
+        description: Schema of the per-run table; the verdict reads public.
+        required: true
+        value: public
+      - name: POSTGRES_TABLE_PREFIX
+        inputType: FreeText
+        description: Rows go to <prefix>_<run_id>; must equal the verdict's.
+        required: true
+        value: bundle_rows
+      - name: CONSUMER_GROUP_NAME
+        inputType: FreeText
+        description: Consumer group; bump it with RUN_ID.
+        required: true
+        value: bundle_sink_r1
+      - name: BATCH_SIZE
+        inputType: FreeText
+        description: Application commit_every; never 1, or PR 1207 cannot trigger.
+        required: true
+        value: "1000"
+      - name: BATCH_TIMEOUT
+        inputType: FreeText
+        description: Application commit_interval in seconds.
+        required: true
+        value: "1"
+  - name: Bundle Verdict
+    application: bundle-verdict
+    version: latest
+    deploymentType: Job
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    variables:
+      - name: raw_input
+        inputType: InputTopic
+        description: The generator's topic, read with the plain json deserializer.
+        required: true
+        value: bundle-raw
+      - name: windows_input
+        inputType: InputTopic
+        description: Bundle Transform's .final() output (V3).
+        required: true
+        value: bundle-windows
+      - name: updates_input
+        inputType: InputTopic
+        description: Bundle Transform's .current() output (V4).
+        required: true
+        value: bundle-updates
+      - name: output
+        inputType: OutputTopic
+        description: One record per check plus the summary.
+        required: true
+        value: bundle-verdict
+      - name: RUN_ID
+        inputType: FreeText
+        description: Run to judge; must equal the generator's.
+        required: true
+        value: r1
+      - name: DURATION_MS
+        inputType: FreeText
+        description: Must equal Bundle Transform's.
+        required: true
+        value: "10000"
+      - name: STEP_MS
+        inputType: FreeText
+        description: Must equal Bundle Transform's.
+        required: true
+        value: "3000"
+      - name: GRACE_MS
+        inputType: FreeText
+        description: Must equal Bundle Transform's.
+        required: true
+        value: "2000"
+      - name: POSTGRES_HOST
+        inputType: FreeText
+        description: Host of Bundle PostgreSQL, as in Bundle Sink.
+        required: true
+        value: postgresql
+      - name: POSTGRES_PORT
+        inputType: FreeText
+        description: 80 in-cluster, as in Bundle Sink.
+        required: true
+        value: "80"
+      - name: POSTGRES_DB
+        inputType: FreeText
+        description: Database name, as in Bundle Sink.
+        required: true
+        value: bundle
+      - name: POSTGRES_USER
+        inputType: FreeText
+        description: Database user, as in Bundle Sink.
+        required: true
+        value: admin
+      - name: POSTGRES_PASSWORD
+        inputType: Secret
+        description: Database password, as in Bundle Sink.
+        required: true
+        secretKey: postgres_password
+      - name: POSTGRES_TABLE_PREFIX
+        inputType: FreeText
+        description: Must equal Bundle Sink's; the verdict reads public.<prefix>_<RUN_ID>.
+        required: true
+        value: bundle_rows
+      - name: EXPECT_ENRICHMENT
+        inputType: FreeText
+        description: true gates H1 (DCM threshold on every device row); false skips it.
+        required: true
+        value: "true"
+      - name: IDLE_TIMEOUT_S
+        inputType: FreeText
+        description: Idle timeout of app.run() across the three input topics.
+        required: true
+        value: "60"
+      - name: MAX_RECORDS
+        inputType: FreeText
+        description: Cap on collected records.
+        required: true
+        value: "200000"
+      - name: CONSUMER_GROUP
+        inputType: FreeText
+        description: Fresh per verdict run; PATCH it while the Job is Completed.
+        required: true
+        value: bundle_verdict_r1
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Logging level for the startup block.
+        required: true
+        value: INFO
 
 # This section describes the Topics of the data pipeline
 topics:
@@ -210,6 +635,30 @@ topics:
       partitions: 1
       retentionInMinutes: 1440
   - name: session-out-current
+    configuration:
+      partitions: 1
+      retentionInMinutes: 1440
+  - name: bundle-raw
+    configuration:
+      partitions: 1
+      retentionInMinutes: 1440
+  - name: bundle-config
+    configuration:
+      partitions: 1
+      retentionInMinutes: 43200
+  - name: bundle-rows
+    configuration:
+      partitions: 1
+      retentionInMinutes: 1440
+  - name: bundle-windows
+    configuration:
+      partitions: 1
+      retentionInMinutes: 1440
+  - name: bundle-updates
+    configuration:
+      partitions: 1
+      retentionInMinutes: 1440
+  - name: bundle-verdict
     configuration:
       partitions: 1
       retentionInMinutes: 1440

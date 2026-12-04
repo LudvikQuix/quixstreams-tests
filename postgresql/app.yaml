@@ -1,0 +1,33 @@
+name: postgresql
+language: docker
+variables:
+  - name: POSTGRES_USER
+    inputType: FreeText
+    description: >-
+      Superuser the server is initialised with. Bundle Sink and Bundle Verdict connect as
+      this user.
+    defaultValue: admin
+    required: true
+  - name: POSTGRES_PASSWORD
+    inputType: Secret
+    description: >-
+      Workspace secret holding the superuser password. Bundle Sink and Bundle Verdict
+      read the same secret.
+    defaultValue: postgres_password
+    required: true
+  - name: POSTGRES_DB
+    inputType: FreeText
+    description: >-
+      Database created at initialisation. The sink creates one table per run in its
+      public schema (bundle_rows_<RUN_ID>).
+    defaultValue: bundle
+    required: true
+  - name: PGDATA
+    inputType: FreeText
+    description: >-
+      Data directory on the /app/state volume. Bump it to an unused sibling
+      (pgdata-v2, ...) to start with an empty server; the old directory is never deleted.
+    defaultValue: /app/state/pgdata-v1
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

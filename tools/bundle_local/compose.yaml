@@ -1,0 +1,139 @@
+# L2 of the BYOX PR-bundle chain: dev-planning/byox-pr-bundle-chain/spec.md §6.6, §8.
+# No MongoDB and no DCM (spec Q2): CONFIG_API_URL is blank and H1 is SKIPPED.
+# The verdict is under the "verdict" profile, so `up` does not start it.
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+    command:
+      - redpanda
+      - start
+      - --kafka-addr internal://0.0.0.0:9092
+      - --advertise-kafka-addr internal://redpanda:9092
+      - --mode dev-container
+      - --smp 1
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+    stop_grace_period: 3s
+
+  postgresql:
+    build:
+      context: ../../postgresql
+      dockerfile: dockerfile
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${BUNDLE_PG_PASSWORD:?set BUNDLE_PG_PASSWORD}
+      POSTGRES_DB: bundle
+      PGDATA: /app/state/pgdata-v1
+    tmpfs:
+      - /app/state
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d bundle"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  bundle-generator:
+    build:
+      context: ../../bundle-generator
+      dockerfile: dockerfile
+    environment:
+      Quix__Broker__Address: redpanda:9092
+      output: bundle-raw
+      RUN_ID: l1
+      DEVICE_COUNT: "4"
+      MESSAGE_COUNT: "480"
+      TICK_MS: "250"
+      PRODUCE_RATE_MS: "25"
+      TS_LESS_PCT: "25"
+      HUMIDITY_MISSING_PCT: "40"
+      LATE_PCT: "5"
+      LATE_DELAY_MS: "8000"
+      CLOSER_JUMP_MS: "60000"
+      SEED: "20261204"
+      BASE_MS: ""
+      CONFIG_API_URL: ""
+      CONFIG_TYPE: bundle-device
+      CONFIG_SETTLE_S: "0"
+      LOGLEVEL: INFO
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+  bundle-transform:
+    build:
+      context: ../../bundle-transform
+      dockerfile: dockerfile
+    environment:
+      Quix__Broker__Address: redpanda:9092
+      input: bundle-raw
+      config_topic: bundle-config
+      rows_output: bundle-rows
+      windows_output: bundle-windows
+      updates_output: bundle-updates
+      CONFIG_TYPE: bundle-device
+      DURATION_MS: "10000"
+      STEP_MS: "3000"
+      GRACE_MS: "2000"
+      CONSUMER_GROUP: bundle_transform_l1
+      LOGLEVEL: INFO
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+  bundle-sink:
+    build:
+      context: ../../bundle-sink
+      dockerfile: dockerfile
+    environment:
+      Quix__Broker__Address: redpanda:9092
+      input: bundle-rows
+      POSTGRES_HOST: postgresql
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: bundle
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${BUNDLE_PG_PASSWORD:?set BUNDLE_PG_PASSWORD}
+      POSTGRES_SCHEMA: public
+      POSTGRES_TABLE_PREFIX: bundle_rows
+      CONSUMER_GROUP_NAME: bundle_sink_l1
+      BATCH_SIZE: "50"
+      BATCH_TIMEOUT: "1"
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      postgresql:
+        condition: service_healthy
+
+  bundle-verdict:
+    profiles: ["verdict"]
+    build:
+      context: ../../bundle-verdict
+      dockerfile: dockerfile
+    environment:
+      Quix__Broker__Address: redpanda:9092
+      raw_input: bundle-raw
+      windows_input: bundle-windows
+      updates_input: bundle-updates
+      output: bundle-verdict
+      RUN_ID: l1
+      DURATION_MS: "10000"
+      STEP_MS: "3000"
+      GRACE_MS: "2000"
+      POSTGRES_HOST: postgresql
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: bundle
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${BUNDLE_PG_PASSWORD:?set BUNDLE_PG_PASSWORD}
+      POSTGRES_TABLE_PREFIX: bundle_rows
+      EXPECT_ENRICHMENT: "false"
+      IDLE_TIMEOUT_S: "15"
+      MAX_RECORDS: "200000"
+      CONSUMER_GROUP: bundle_verdict_l1
+      LOGLEVEL: INFO
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      postgresql:
+        condition: service_healthy

@@ -1,0 +1,135 @@
+name: bundle-generator
+language: python
+variables:
+  - name: output
+    inputType: OutputTopic
+    description: >-
+      Topic the JSON lists of readings are produced to. One partition: partition closing
+      works per partition, so one partition makes the watermark the global event time
+      and the late-reading bound below holds by construction.
+    defaultValue: bundle-raw
+    required: true
+  - name: RUN_ID
+    inputType: FreeText
+    description: >-
+      Prefixes every message key (r1-d00, r1-closer) and reading_id, and names the
+      Postgres table. NO HYPHEN - the transform splits the key on the first one. Must
+      equal Bundle Verdict's RUN_ID; bump it for every fresh run.
+    defaultValue: r1
+    required: true
+  - name: DEVICE_COUNT
+    inputType: FreeText
+    description: >-
+      Number of device keys, produced round-robin, so every device has a message about
+      every DEVICE_COUNT * TICK_MS of event time. One DCM configuration is seeded per
+      device.
+    defaultValue: "4"
+    required: true
+  - name: MESSAGE_COUNT
+    inputType: FreeText
+    description: >-
+      Number of messages before the closer. Each carries 1-3 readings, so about 2x this
+      many readings land.
+    defaultValue: "2400"
+    required: true
+  - name: TICK_MS
+    inputType: FreeText
+    description: >-
+      Event-time step between consecutive messages: message m has Kafka timestamp
+      base_ms + m * TICK_MS.
+    defaultValue: "250"
+    required: true
+  - name: PRODUCE_RATE_MS
+    inputType: FreeText
+    description: >-
+      Wall-clock sleep after each message. Equal to TICK_MS keeps event time on the wall
+      clock (L3); smaller runs the same schedule faster (L2).
+    defaultValue: "250"
+    required: true
+  - name: TS_LESS_PCT
+    inputType: FreeText
+    description: >-
+      Percentage of readings produced with no ts key. Such a reading takes the
+      message's Kafka timestamp; one that directly follows a ts-bearing reading is the
+      #1209 trigger.
+    defaultValue: "25"
+    required: true
+  - name: HUMIDITY_MISSING_PCT
+    inputType: FreeText
+    description: >-
+      Percentage of readings without a humidity value: half have no humidity key, half
+      have humidity null. A batch whose first row lacks humidity is the #1207 trigger.
+    defaultValue: "40"
+    required: true
+  - name: LATE_PCT
+    inputType: FreeText
+    description: >-
+      Percentage of readings whose ts lies LATE_DELAY_MS behind their message. These are
+      the #1213 trigger. One roll decides late, ts-less or on time, so they are mutually
+      exclusive.
+    defaultValue: "5"
+    required: true
+  - name: LATE_DELAY_MS
+    inputType: FreeText
+    description: >-
+      How far behind its message a late reading's ts lies. MUST LIE IN
+      (GRACE_MS + STEP_MS, DURATION_MS + GRACE_MS), which is (5000, 12000) with the
+      transform defaults: only then does the reading always fall in a window that was
+      already emitted. 8000 sits mid-range.
+    defaultValue: "8000"
+    required: true
+  - name: CLOSER_JUMP_MS
+    inputType: FreeText
+    description: >-
+      The closer message (key <RUN_ID>-closer) sits this far after the last message. It
+      pushes the partition watermark past every device window so .final() emits them
+      all; it must exceed DURATION_MS + GRACE_MS + STEP_MS.
+    defaultValue: "60000"
+    required: true
+  - name: SEED
+    inputType: FreeText
+    description: >-
+      Seed of the single random.Random every draw comes from (reading count, temp, kind,
+      humidity). Same seed and parameters reproduce the same schedule.
+    defaultValue: "20261204"
+    required: true
+  - name: BASE_MS
+    inputType: FreeText
+    description: >-
+      Event-time origin in epoch ms. BLANK means now at process start, which keeps time
+      monotonic across runs and makes a restart land in a disjoint band; the verdict
+      then fails on duplicate reading_ids instead of the run being silently corrupted.
+    defaultValue: ""
+    required: false
+  - name: CONFIG_API_URL
+    inputType: FreeText
+    description: >-
+      Base URL of the Bundle DCM (in-cluster http://config-api-svc). BLANK SKIPS SEEDING
+      (L2, or L3 without the DCM). Seeding POSTs with the deployment's own SDK token and
+      raises on a non-2xx answer.
+    defaultValue: http://config-api-svc
+    required: false
+  - name: CONFIG_TYPE
+    inputType: FreeText
+    description: >-
+      DCM configuration type of the seeded device configs. Must equal Bundle Transform's
+      CONFIG_TYPE, or every lookup returns its default.
+    defaultValue: bundle-device
+    required: true
+  - name: CONFIG_SETTLE_S
+    inputType: FreeText
+    description: >-
+      Seconds to wait after seeding, so the transform's lookup thread has consumed the
+      config events before the first reading arrives.
+    defaultValue: "15"
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: >-
+      Logging level, also passed to logging.basicConfig so the startup block, the
+      SEEDED lines and RUN COMPLETE reach stdout.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py
