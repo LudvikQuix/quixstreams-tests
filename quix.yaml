@@ -330,7 +330,7 @@ deployments:
       limits:
         cpu: 200
         memory: 500
-    desiredStatus: Stopped
+    desiredStatus: Running
     variables:
       - name: input
         description: Bundle Transform's row passthrough.
