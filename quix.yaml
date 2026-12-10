@@ -468,6 +468,28 @@ deployments:
       size: 1
       path: /data/qstate
     desiredStatus: Running
+    variables:
+      - name: MONGO_USER
+      - name: MONGO_PASSWORD
+      - name: MONGO_DBPATH
+        value: /data/qstate/mongodb
+  - name: mongo-dbpath-outside
+    application: mongodb-statepath
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    state:
+      enabled: true
+      size: 1
+    desiredStatus: Running
+    variables:
+      - name: MONGO_USER
+      - name: MONGO_PASSWORD
+      - name: MONGO_DBPATH
+        value: /data/state/mongodb
 topics:
   - name: session-v2-in
     configuration:
