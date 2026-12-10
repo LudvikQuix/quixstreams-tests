@@ -449,6 +449,8 @@ deployments:
       size: 1
       storageClass: nfs-rwx
     variables:
+      - name: MONGO_USER
+      - name: MONGO_PASSWORD
       - name: MONGO_DBPATH
         value: /data/state/mongodb
 
