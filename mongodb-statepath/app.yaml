@@ -1,0 +1,28 @@
+name: mongodb-statepath
+language: docker
+variables:
+  - name: MONGO_USER
+    inputType: FreeText
+    description: >-
+      Root user mongod is initialised with (init.sh maps it onto
+      MONGO_INITDB_ROOT_USERNAME). The Bundle DCM's mongoUser must be the same value.
+    defaultValue: admin
+    required: true
+  - name: MONGO_PASSWORD
+    inputType: Secret
+    description: >-
+      Workspace secret holding the root password (mapped onto
+      MONGO_INITDB_ROOT_PASSWORD). The Bundle DCM's mongoPasswordSecret names the same
+      secret, so both sides share one credential.
+    defaultValue: mongo_password
+    required: true
+  - name: MONGO_DBPATH
+    inputType: FreeText
+    description: >-
+      mongod data directory on the /app/state volume. Bump it to an unused sibling
+      (mongodb-v2, ...) to start with an empty database: Quix has no customer-callable
+      state reset, and the old directory is never deleted.
+    defaultValue: /app/state/mongodb-v1
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

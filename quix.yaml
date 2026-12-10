@@ -453,6 +453,19 @@ deployments:
         value: /data/state/mongodb
 
 # This section describes the Topics of the data pipeline
+  - name: mongo-statepath-symlink
+    application: mongodb-statepath
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    state:
+      enabled: true
+      size: 1
+      path: /data/qstate
+    desiredStatus: Running
 topics:
   - name: session-v2-in
     configuration:
