@@ -436,6 +436,21 @@ deployments:
         description: A random suffix is added on every start, so each start replays from earliest.
       - name: LOGLEVEL
         description: Logging level for the startup block, including the generated group.
+  - name: mongo-statepath-test
+    application: mongodb
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    state:
+      enabled: true
+      size: 1
+      storageClass: nfs-rwx
+    variables:
+      - name: MONGO_DBPATH
+        value: /data/state/mongodb
 
 # This section describes the Topics of the data pipeline
 topics:
