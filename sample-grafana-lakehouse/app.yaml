@@ -1,0 +1,20 @@
+name: sample-grafana-lakehouse
+language: docker
+variables:
+  - name: GF_SECURITY_ADMIN_PASSWORD
+    inputType: Secret
+    description: Test value for the grafana-lakehouse sample.
+    defaultValue: sample_grafana_password
+    required: true
+  - name: GF_SECURITY_SECRET_KEY
+    inputType: Secret
+    description: Test value for the grafana-lakehouse sample.
+    defaultValue: sample_grafana_secret_key
+    required: true
+  - name: GF_SERVER_ROOT_URL
+    inputType: FreeText
+    description: Public URL of this deployment.
+    defaultValue: https://sample-grafana-lakehouse-demo-quixstreamstests-quixstreamdeployed.edge.byox.demo
+    required: false
+dockerfile: dockerfile
+defaultFile: dockerfile

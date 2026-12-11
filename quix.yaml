@@ -620,6 +620,32 @@ deployments:
       size: 1
       path: /data/qstate
     desiredStatus: Running
+  - name: Sample Grafana Lakehouse
+    application: sample-grafana-lakehouse
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 800
+    state:
+      enabled: true
+      size: 1
+    publicAccess:
+      enabled: true
+      urlPrefix: sample-grafana-lakehouse
+    desiredStatus: Running
+    network:
+      serviceName: sample-grafana-lakehouse
+      ports:
+        - port: 80
+          targetPort: 3000
+    variables:
+      - name: GF_SECURITY_ADMIN_PASSWORD
+      - name: GF_SECURITY_SECRET_KEY
+      - name: GF_SERVER_ROOT_URL
+    blobStorage:
+      bind: true
 
 # This section describes the Topics of the data pipeline
 topics:
