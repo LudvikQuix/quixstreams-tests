@@ -1,0 +1,29 @@
+name: MongoDB3
+language: docker
+variables:
+  - name: MONGODB_CONNECTION
+    inputType: VariableGroup
+    description: MongoDB connection (host, port, credentials) from a shared Variable Group.
+    required: true
+    variableGroupId: mongodb-connection
+    variableGroupName: MongoDB Connection
+    variableGroupDescription: Shared MongoDB connection details.
+    variables:
+      - key: MONGO_HOST
+        description: MongoDB host name
+        defaultValue: mongodb
+        required: true
+      - key: MONGO_PORT
+        description: MongoDB host port
+        defaultValue: 27017
+      - key: MONGO_USER
+        description: MongoDB username
+        defaultValue: admin
+        required: true
+      - key: MONGO_PASSWORD
+        description: MongoDB password
+        secret: true
+        required: true
+dockerfile: dockerfile
+defaultFile: dockerfile
+libraryItemId: mongodb
