@@ -185,19 +185,13 @@ deployments:
     state:
       enabled: true
       size: 1
+      path: /app/state2
     desiredStatus: Running
     network:
       serviceName: mongodb
       ports:
         - port: 27017
           targetPort: 27017
-    variables:
-      - name: MONGO_USER
-        description: Root user mongod is initialised with; the DCM's mongoUser must match.
-      - name: MONGO_PASSWORD
-        description: Root password; the same workspace secret as the DCM's mongoPasswordSecret.
-      - name: MONGO_DBPATH
-        description: mongod data directory on the state volume; bump it for an empty database.
   - name: Bundle DCM
     application: DynamicConfiguration
     version: latest
@@ -449,12 +443,8 @@ deployments:
       size: 1
       storageClass: nfs-rwx
     variables:
-      - name: MONGO_USER
-      - name: MONGO_PASSWORD
       - name: MONGO_DBPATH
         value: /data/state/mongodb
-
-# This section describes the Topics of the data pipeline
   - name: mongo-statepath-symlink
     application: mongodb-statepath
     version: latest
@@ -469,8 +459,6 @@ deployments:
       path: /data/qstate
     desiredStatus: Running
     variables:
-      - name: MONGO_USER
-      - name: MONGO_PASSWORD
       - name: MONGO_DBPATH
         value: /data/qstate/mongodb
   - name: mongo-dbpath-outside
@@ -486,10 +474,10 @@ deployments:
       size: 1
     desiredStatus: Running
     variables:
-      - name: MONGO_USER
-      - name: MONGO_PASSWORD
       - name: MONGO_DBPATH
         value: /data/state/mongodb
+
+# This section describes the Topics of the data pipeline
 topics:
   - name: session-v2-in
     configuration:
