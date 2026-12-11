@@ -14,7 +14,7 @@ variables:
   - name: GF_SERVER_ROOT_URL
     inputType: FreeText
     description: Public URL of this deployment.
-    defaultValue: https://sample-grafana-lakehouse-demo-quixstreamstests-quixstreamdeployed.edge.byox.demo
+    defaultValue: https://grafana-lakehouse-demo-quixstreamstests-quixstreamdeployed.edge.byox.demo
     required: false
 dockerfile: dockerfile
 defaultFile: dockerfile

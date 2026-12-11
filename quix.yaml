@@ -633,7 +633,7 @@ deployments:
       size: 1
     publicAccess:
       enabled: true
-      urlPrefix: sample-grafana-lakehouse
+      urlPrefix: grafana-lakehouse
     desiredStatus: Running
     network:
       serviceName: sample-grafana-lakehouse
