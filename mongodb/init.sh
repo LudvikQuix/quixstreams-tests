@@ -2,7 +2,7 @@
 set -e
 
 . /state.sh
-STATE_DIR="$state_path/mongodb-v1"
+STATE_DIR="$state_path/mongodb"
 RUN_USER=mongodb
 
 # The mongo image initialises its root user from MONGO_INITDB_ROOT_USERNAME /
