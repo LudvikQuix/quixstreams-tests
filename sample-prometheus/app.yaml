@@ -1,0 +1,5 @@
+name: sample-prometheus
+language: docker
+variables: []
+dockerfile: dockerfile
+defaultFile: dockerfile

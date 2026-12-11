@@ -1,0 +1,15 @@
+name: sample-mqtt
+language: docker
+variables:
+  - name: mqtt_username
+    inputType: FreeText
+    description: Test value for the mqtt sample.
+    defaultValue: admin
+    required: true
+  - name: mqtt_password
+    inputType: Secret
+    description: Test value for the mqtt sample.
+    defaultValue: postgres_password
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

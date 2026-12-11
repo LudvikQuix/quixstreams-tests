@@ -1,0 +1,20 @@
+name: sample-influxdb1
+language: docker
+variables:
+  - name: INFLUXDB1_USERNAME
+    inputType: FreeText
+    description: Test value for the influxdb1 sample.
+    defaultValue: admin
+    required: true
+  - name: INFLUXDB1_PASSWORD
+    inputType: Secret
+    description: Test value for the influxdb1 sample.
+    defaultValue: postgres_password
+    required: true
+  - name: INFLUXDB1_DATABASE
+    inputType: FreeText
+    description: Test value for the influxdb1 sample.
+    defaultValue: quix
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

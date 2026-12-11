@@ -476,6 +476,142 @@ deployments:
     variables:
       - name: MONGO_DBPATH
         value: /data/state/mongodb
+  - name: Sample Grafana
+    application: sample-grafana
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    state:
+      enabled: true
+      size: 1
+      path: /data/qstate
+    desiredStatus: Running
+    variables:
+      - name: GF_SECURITY_ADMIN_PASSWORD
+      - name: INFLUXDB2_TOKEN
+  - name: Sample InfluxDB1
+    application: sample-influxdb1
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    state:
+      enabled: true
+      size: 1
+    desiredStatus: Running
+    variables:
+      - name: INFLUXDB1_USERNAME
+      - name: INFLUXDB1_PASSWORD
+      - name: INFLUXDB1_DATABASE
+  - name: Sample InfluxDB2
+    application: sample-influxdb2
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    state:
+      enabled: true
+      size: 1
+      path: /data/qstate
+    desiredStatus: Running
+    variables:
+      - name: INFLUXDB2_TOKEN
+      - name: INFLUXDB2_PASSWORD
+      - name: INFLUXDB2_BUCKET
+      - name: INFLUXDB2_USERNAME
+      - name: INFLUXDB2_ORG
+  - name: Sample InfluxDB3
+    application: sample-influxdb3
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    state:
+      enabled: true
+      size: 1
+    desiredStatus: Running
+  - name: Sample MinIO
+    application: sample-minio
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    state:
+      enabled: true
+      size: 1
+    desiredStatus: Running
+    variables:
+      - name: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+  - name: Sample MQTT
+    application: sample-mqtt
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 300
+    state:
+      enabled: true
+      size: 1
+      path: /data/qstate
+    desiredStatus: Running
+    variables:
+      - name: mqtt_username
+      - name: mqtt_password
+  - name: Sample PostgreSQL
+    application: sample-postgres
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    state:
+      enabled: true
+      size: 1
+      path: /data/qstate
+    desiredStatus: Running
+    variables:
+      - name: POSTGRES_USER
+      - name: POSTGRES_PASSWORD
+      - name: POSTGRES_DB
+  - name: Sample Prometheus
+    application: sample-prometheus
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    state:
+      enabled: true
+      size: 1
+    desiredStatus: Running
+  - name: Sample Redis
+    application: sample-redis-server
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 300
+    state:
+      enabled: true
+      size: 1
+      path: /data/qstate
+    desiredStatus: Running
 
 # This section describes the Topics of the data pipeline
 topics:

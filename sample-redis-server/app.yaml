@@ -1,0 +1,5 @@
+name: sample-redis-server
+language: docker
+variables: []
+dockerfile: dockerfile
+defaultFile: dockerfile

@@ -1,0 +1,15 @@
+name: sample-minio
+language: docker
+variables:
+  - name: AWS_ACCESS_KEY_ID
+    inputType: FreeText
+    description: Test value for the minio sample.
+    defaultValue: minioadmin
+    required: true
+  - name: AWS_SECRET_ACCESS_KEY
+    inputType: Secret
+    description: Test value for the minio sample.
+    defaultValue: postgres_password
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

@@ -1,0 +1,20 @@
+name: sample-postgres
+language: docker
+variables:
+  - name: POSTGRES_USER
+    inputType: FreeText
+    description: Test value for the postgres sample.
+    defaultValue: admin
+    required: true
+  - name: POSTGRES_PASSWORD
+    inputType: Secret
+    description: Test value for the postgres sample.
+    defaultValue: postgres_password
+    required: true
+  - name: POSTGRES_DB
+    inputType: FreeText
+    description: Test value for the postgres sample.
+    defaultValue: quix
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

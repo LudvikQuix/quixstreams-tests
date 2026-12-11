@@ -1,0 +1,5 @@
+name: sample-influxdb3
+language: docker
+variables: []
+dockerfile: dockerfile
+defaultFile: dockerfile

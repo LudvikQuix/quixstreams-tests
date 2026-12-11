@@ -1,0 +1,30 @@
+name: sample-influxdb2
+language: docker
+variables:
+  - name: INFLUXDB2_TOKEN
+    inputType: Secret
+    description: Test value for the influxdb2 sample.
+    defaultValue: postgres_password
+    required: true
+  - name: INFLUXDB2_PASSWORD
+    inputType: Secret
+    description: Test value for the influxdb2 sample.
+    defaultValue: postgres_password
+    required: true
+  - name: INFLUXDB2_BUCKET
+    inputType: FreeText
+    description: Test value for the influxdb2 sample.
+    defaultValue: quix
+    required: true
+  - name: INFLUXDB2_USERNAME
+    inputType: FreeText
+    description: Test value for the influxdb2 sample.
+    defaultValue: admin
+    required: true
+  - name: INFLUXDB2_ORG
+    inputType: FreeText
+    description: Test value for the influxdb2 sample.
+    defaultValue: quix
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile

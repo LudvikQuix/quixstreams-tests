@@ -1,0 +1,15 @@
+name: sample-grafana
+language: docker
+variables:
+  - name: GF_SECURITY_ADMIN_PASSWORD
+    inputType: Secret
+    description: Test value for the grafana sample.
+    defaultValue: postgres_password
+    required: true
+  - name: INFLUXDB2_TOKEN
+    inputType: Secret
+    description: Test value for the grafana sample.
+    defaultValue: postgres_password
+    required: true
+dockerfile: dockerfile
+defaultFile: dockerfile
