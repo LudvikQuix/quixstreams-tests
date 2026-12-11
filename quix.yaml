@@ -476,7 +476,7 @@ deployments:
     variables:
       - name: MONGO_DBPATH
         value: /data/state/mongodb
-  - name: Sample Grafana
+  - name: Sample Grafana 2
     application: sample-grafana
     version: latest
     deploymentType: Service

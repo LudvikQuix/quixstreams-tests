@@ -4,7 +4,7 @@ variables:
   - name: GF_SECURITY_ADMIN_PASSWORD
     inputType: Secret
     description: Test value for the grafana sample.
-    defaultValue: postgres_password
+    defaultValue: sample_grafana_password
     required: true
   - name: INFLUXDB2_TOKEN
     inputType: Secret
