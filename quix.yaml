@@ -488,7 +488,15 @@ deployments:
       enabled: true
       size: 1
       path: /data/qstate
+    publicAccess:
+      enabled: true
+      urlPrefix: sample-grafana
     desiredStatus: Running
+    network:
+      serviceName: sample-grafana
+      ports:
+        - port: 80
+          targetPort: 3000
     variables:
       - name: GF_SECURITY_ADMIN_PASSWORD
       - name: INFLUXDB2_TOKEN
