@@ -620,6 +620,15 @@ deployments:
       size: 1
       path: /data/qstate
     desiredStatus: Running
+  - name: Sample Redis NoState
+    application: sample-redis-server
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 300
+    desiredStatus: Running
   - name: Sample Grafana Lakehouse
     application: sample-grafana-lakehouse
     version: latest
