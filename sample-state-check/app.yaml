@@ -1,0 +1,46 @@
+name: sample-state-check
+language: python
+variables:
+  - name: MODE
+    inputType: FreeText
+    description: write stores one marker in each sample deployment; read reports whether it is still there.
+    defaultValue: read
+    required: true
+  - name: MONGO_PASSWORD
+    inputType: Secret
+    description: Root password of Bundle MongoDB and Sample MongoDB NoState.
+    defaultValue: mongo_password
+    required: true
+  - name: GF_SECURITY_ADMIN_PASSWORD
+    inputType: Secret
+    description: Admin password of the sample-grafana deployments.
+    defaultValue: sample_grafana_password
+    required: true
+  - name: INFLUXDB1_PASSWORD
+    inputType: Secret
+    description: Admin password of the sample-influxdb1 deployments.
+    defaultValue: postgres_password
+    required: true
+  - name: INFLUXDB2_TOKEN
+    inputType: Secret
+    description: Admin token of the sample-influxdb2 deployments.
+    defaultValue: postgres_password
+    required: true
+  - name: AWS_SECRET_ACCESS_KEY
+    inputType: Secret
+    description: Root password of the sample-minio deployments.
+    defaultValue: postgres_password
+    required: true
+  - name: mqtt_password
+    inputType: Secret
+    description: Broker password of the sample-mqtt deployments.
+    defaultValue: postgres_password
+    required: true
+  - name: POSTGRES_PASSWORD
+    inputType: Secret
+    description: Superuser password of the sample-postgres deployments.
+    defaultValue: postgres_password
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

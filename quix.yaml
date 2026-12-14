@@ -512,6 +512,11 @@ deployments:
       enabled: true
       size: 1
     desiredStatus: Running
+    network:
+      serviceName: sv-influxdb1
+      ports:
+        - port: 8086
+          targetPort: 8086
     variables:
       - name: INFLUXDB1_USERNAME
       - name: INFLUXDB1_PASSWORD
@@ -529,6 +534,11 @@ deployments:
       size: 1
       path: /data/qstate
     desiredStatus: Running
+    network:
+      serviceName: sv-influxdb2
+      ports:
+        - port: 8086
+          targetPort: 8086
     variables:
       - name: INFLUXDB2_TOKEN
       - name: INFLUXDB2_PASSWORD
@@ -547,6 +557,11 @@ deployments:
       enabled: true
       size: 1
     desiredStatus: Running
+    network:
+      serviceName: sv-influxdb3
+      ports:
+        - port: 8181
+          targetPort: 8181
   - name: Sample MinIO
     application: sample-minio
     version: latest
@@ -559,6 +574,11 @@ deployments:
       enabled: true
       size: 1
     desiredStatus: Running
+    network:
+      serviceName: sv-minio
+      ports:
+        - port: 9000
+          targetPort: 9000
     variables:
       - name: AWS_ACCESS_KEY_ID
       - name: AWS_SECRET_ACCESS_KEY
@@ -575,6 +595,11 @@ deployments:
       size: 1
       path: /data/qstate
     desiredStatus: Running
+    network:
+      serviceName: sv-mqtt
+      ports:
+        - port: 1883
+          targetPort: 1883
     variables:
       - name: mqtt_username
       - name: mqtt_password
@@ -591,6 +616,11 @@ deployments:
       size: 1
       path: /data/qstate
     desiredStatus: Running
+    network:
+      serviceName: sv-postgres
+      ports:
+        - port: 5432
+          targetPort: 5432
     variables:
       - name: POSTGRES_USER
       - name: POSTGRES_PASSWORD
@@ -607,6 +637,11 @@ deployments:
       enabled: true
       size: 1
     desiredStatus: Running
+    network:
+      serviceName: sv-prometheus
+      ports:
+        - port: 9090
+          targetPort: 9090
   - name: Sample Redis
     application: sample-redis-server
     version: latest
@@ -620,6 +655,11 @@ deployments:
       size: 1
       path: /data/qstate
     desiredStatus: Running
+    network:
+      serviceName: sv-redis
+      ports:
+        - port: 6379
+          targetPort: 6379
   - name: Sample Redis NoState
     application: sample-redis-server
     version: latest
@@ -629,6 +669,11 @@ deployments:
         cpu: 200
         memory: 300
     desiredStatus: Running
+    network:
+      serviceName: sn-redis
+      ports:
+        - port: 6379
+          targetPort: 6379
   - name: Sample MongoDB NoState
     application: mongodb
     version: latest
@@ -638,6 +683,11 @@ deployments:
         cpu: 200
         memory: 800
     desiredStatus: Running
+    network:
+      serviceName: sn-mongodb
+      ports:
+        - port: 27017
+          targetPort: 27017
   - name: Sample Grafana NoState
     application: sample-grafana
     version: latest
@@ -647,6 +697,11 @@ deployments:
         cpu: 200
         memory: 500
     desiredStatus: Running
+    network:
+      serviceName: sn-grafana
+      ports:
+        - port: 3000
+          targetPort: 3000
     variables:
       - name: GF_SECURITY_ADMIN_PASSWORD
       - name: INFLUXDB2_TOKEN
@@ -659,6 +714,11 @@ deployments:
         cpu: 500
         memory: 1000
     desiredStatus: Running
+    network:
+      serviceName: sn-influxdb1
+      ports:
+        - port: 8086
+          targetPort: 8086
     variables:
       - name: INFLUXDB1_USERNAME
       - name: INFLUXDB1_PASSWORD
@@ -672,6 +732,11 @@ deployments:
         cpu: 500
         memory: 1000
     desiredStatus: Running
+    network:
+      serviceName: sn-influxdb2
+      ports:
+        - port: 8086
+          targetPort: 8086
     variables:
       - name: INFLUXDB2_TOKEN
       - name: INFLUXDB2_PASSWORD
@@ -687,6 +752,11 @@ deployments:
         cpu: 500
         memory: 1000
     desiredStatus: Running
+    network:
+      serviceName: sn-influxdb3
+      ports:
+        - port: 8181
+          targetPort: 8181
   - name: Sample MinIO NoState
     application: sample-minio
     version: latest
@@ -696,6 +766,11 @@ deployments:
         cpu: 200
         memory: 500
     desiredStatus: Running
+    network:
+      serviceName: sn-minio
+      ports:
+        - port: 9000
+          targetPort: 9000
     variables:
       - name: AWS_ACCESS_KEY_ID
       - name: AWS_SECRET_ACCESS_KEY
@@ -708,6 +783,11 @@ deployments:
         cpu: 200
         memory: 300
     desiredStatus: Running
+    network:
+      serviceName: sn-mqtt
+      ports:
+        - port: 1883
+          targetPort: 1883
     variables:
       - name: mqtt_username
       - name: mqtt_password
@@ -720,6 +800,11 @@ deployments:
         cpu: 200
         memory: 500
     desiredStatus: Running
+    network:
+      serviceName: sn-postgres
+      ports:
+        - port: 5432
+          targetPort: 5432
     variables:
       - name: POSTGRES_USER
       - name: POSTGRES_PASSWORD
@@ -733,6 +818,35 @@ deployments:
         cpu: 200
         memory: 500
     desiredStatus: Running
+    network:
+      serviceName: sn-prometheus
+      ports:
+        - port: 9090
+          targetPort: 9090
+  - name: State Check Write
+    application: sample-state-check
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 300
+    desiredStatus: Stopped
+    variables:
+      - name: MODE
+        value: write
+  - name: State Check Read
+    application: sample-state-check
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 300
+    desiredStatus: Stopped
+    variables:
+      - name: MODE
+        value: read
   - name: Sample Grafana Lakehouse
     application: sample-grafana-lakehouse
     version: latest
