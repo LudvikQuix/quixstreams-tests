@@ -185,10 +185,9 @@ def check_mqtt(host, port, cfg):
 def check_grafana(host, port, cfg):
     url = f"http://{host}:{port}/api/folders"
     auth = (cfg["user"], os.environ[cfg["secret"]])
-    if MODE == "write":
-        uid = http("POST", url, json={"title": "statecheck"}, auth=auth).json()["uid"]
-        return f"folder statecheck uid={uid}"
     uids = [f["uid"] for f in http("GET", url, auth=auth).json() if f["title"] == "statecheck"]
+    if MODE == "write" and not uids:
+        uids = [http("POST", url, json={"title": "statecheck"}, auth=auth).json()["uid"]]
     return f"folder statecheck uid={uids[0]}" if uids else None
 
 
