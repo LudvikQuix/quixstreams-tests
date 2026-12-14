@@ -629,6 +629,110 @@ deployments:
         cpu: 200
         memory: 300
     desiredStatus: Running
+  - name: Sample MongoDB NoState
+    application: mongodb
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 800
+    desiredStatus: Running
+  - name: Sample Grafana NoState
+    application: sample-grafana
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    desiredStatus: Running
+    variables:
+      - name: GF_SECURITY_ADMIN_PASSWORD
+      - name: INFLUXDB2_TOKEN
+  - name: Sample InfluxDB1 NoState
+    application: sample-influxdb1
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    desiredStatus: Running
+    variables:
+      - name: INFLUXDB1_USERNAME
+      - name: INFLUXDB1_PASSWORD
+      - name: INFLUXDB1_DATABASE
+  - name: Sample InfluxDB2 NoState
+    application: sample-influxdb2
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    desiredStatus: Running
+    variables:
+      - name: INFLUXDB2_TOKEN
+      - name: INFLUXDB2_PASSWORD
+      - name: INFLUXDB2_BUCKET
+      - name: INFLUXDB2_USERNAME
+      - name: INFLUXDB2_ORG
+  - name: Sample InfluxDB3 NoState
+    application: sample-influxdb3
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    desiredStatus: Running
+  - name: Sample MinIO NoState
+    application: sample-minio
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    desiredStatus: Running
+    variables:
+      - name: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+  - name: Sample MQTT NoState
+    application: sample-mqtt
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 300
+    desiredStatus: Running
+    variables:
+      - name: mqtt_username
+      - name: mqtt_password
+  - name: Sample PostgreSQL NoState
+    application: sample-postgres
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    desiredStatus: Running
+    variables:
+      - name: POSTGRES_USER
+      - name: POSTGRES_PASSWORD
+      - name: POSTGRES_DB
+  - name: Sample Prometheus NoState
+    application: sample-prometheus
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 200
+        memory: 500
+    desiredStatus: Running
   - name: Sample Grafana Lakehouse
     application: sample-grafana-lakehouse
     version: latest
