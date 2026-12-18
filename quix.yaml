@@ -873,8 +873,10 @@ deployments:
       size: 4
     desiredStatus: Stopped
     variables:
-      - name: COMPACT_INDEX_AT_START
-        value: true
+      - name: ARM
+        value: A
+      - name: PREFIX_TARGET
+        value: 104000
   - name: TTL Sweep Generator
     application: ttl-stall-generator
     version: latest
