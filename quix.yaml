@@ -893,6 +893,8 @@ deployments:
         value: l3w8a
       - name: SCENARIO
         value: SWEEP
+      - name: PHASE
+        value: trigger
       - name: PARTITIONS
         value: 1
       - name: KEYS_PER_PARTITION
