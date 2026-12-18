@@ -16,7 +16,10 @@ every TTL sweep (`dev-planning/ttl-sweep-tombstone-traversal/spec.md` SF1).
 - `noise.py`: the storage probe, `python3 noise.py --probe`.
 
 `Quix__Deployment__State__Path` is required and passed as `state_dir`. The consumer group
-is `sweep-dedup-<RUN_ID>`. Variables are described in `app.yaml`.
+is `sweep-dedup-<RUN_ID>`; on Quix the SDK prefixes it with the workspace id, and the
+store lives under `<state_dir>/<prefixed group>`. The read-back and the compaction use
+the prefixed group from `app.config.consumer_group`. Variables are described in
+`app.yaml`.
 
 ## Arm C
 

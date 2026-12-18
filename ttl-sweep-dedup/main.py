@@ -128,7 +128,11 @@ def startup_readbacks(
     put, state_path: str, group: str, options: RocksDBOptions, compact: bool
 ) -> None:
     """A `readback` of every closed store of `group`; with `compact`, its index CF is
-    compacted and read back again (spec §5.3 runs 2 and 4)."""
+    compacted and read back again (spec §5.3 runs 2 and 4).
+
+    `group` is `app.config.consumer_group`: on Quix it carries the workspace prefix,
+    and `StateStoreManager` names the state folder after it.
+    """
     for path in store_dirs(state_path, group):
         put("readback", readback(path, options, "startup"))
         if compact:
@@ -154,7 +158,6 @@ def main() -> None:
     state_path_env = os.environ["Quix__Deployment__State__Path"]
     state_path = os.path.realpath(state_path_env)
     sweep_path = "prepare" if tombstones_on else "flush"
-    group = f"sweep-dedup-{run_id}"
     qs_path = os.path.dirname(quixstreams.__file__)
 
     rocksdb_options = RocksDBOptions(
@@ -163,7 +166,7 @@ def main() -> None:
         rocksdict_options_callback=cold_table if cold else None,
     )
     app = Application(
-        consumer_group=group,
+        consumer_group=f"sweep-dedup-{run_id}",
         auto_offset_reset="latest",
         processing_guarantee="at-least-once",
         commit_interval=COMMIT_INTERVAL_S,
@@ -245,7 +248,9 @@ def main() -> None:
     logger.info("  state_dir %s", state_path)
     logger.info("  mount %s", mount)
 
-    startup_readbacks(publisher.put, state_path, group, rocksdb_options, compact)
+    startup_readbacks(
+        publisher.put, state_path, config.consumer_group, rocksdb_options, compact
+    )
 
     def count_in(value: dict) -> None:
         counters["msgs_in"] += 1
