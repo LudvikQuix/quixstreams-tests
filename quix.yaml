@@ -871,7 +871,7 @@ deployments:
     state:
       enabled: true
       size: 4
-    desiredStatus: Stopped
+    desiredStatus: Running
     variables:
       - name: COMPACT_INDEX_AT_START
         value: true
