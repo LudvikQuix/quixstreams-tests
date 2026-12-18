@@ -896,9 +896,11 @@ deployments:
       - name: PARTITIONS
         value: 1
       - name: KEYS_PER_PARTITION
-        value: 104000
+        value: 500000
       - name: SEED_TAG
-        value: p
+        value: v
+      - name: SEED_AGE_S
+        value: 7200
       - name: TTL_SECONDS
         value: 43200
       - name: TRICKLE_S
