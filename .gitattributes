@@ -1,1 +1,2 @@
 *.sh text eol=lf
+tools/sweep_local/nfs/ganesha.conf text eol=lf

@@ -1,0 +1,1 @@
+quixstreams @ git+https://github.com/quixio/quix-streams.git@86da0238b343278babc80d2751d95bf02e8b7fd9

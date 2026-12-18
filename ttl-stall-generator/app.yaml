@@ -1,0 +1,100 @@
+name: ttl-stall-generator
+language: python
+variables:
+  - name: output
+    inputType: OutputTopic
+    description: Input topic of TTL Stall Dedup (8 partitions).
+    defaultValue: stall-in
+    required: true
+  - name: results
+    inputType: OutputTopic
+    description: gen-phase records, before and after each phase.
+    defaultValue: stall-results
+    required: true
+  - name: RUN_ID
+    inputType: FreeText
+    description: Key prefix and payload run_id. Must equal the dedup's RUN_ID.
+    defaultValue: p0
+    required: true
+  - name: SCENARIO
+    inputType: FreeText
+    description: Label only; must equal the dedup's SCENARIO.
+    defaultValue: P0
+    required: true
+  - name: PHASE
+    inputType: FreeText
+    description: >-
+      seed, trigger or burst. One phase per start; the Service then idles so a restart
+      cannot replay it.
+    defaultValue: seed
+    required: true
+  - name: PARTITIONS
+    inputType: FreeText
+    description: Partition count of the output topic.
+    defaultValue: "8"
+    required: true
+  - name: SEED_PARTITIONS
+    inputType: FreeText
+    description: Blank = every partition; else an inclusive range a-b (S3 uses 0-3).
+    defaultValue: ""
+    required: false
+  - name: KEYS_PER_PARTITION
+    inputType: FreeText
+    description: Seed keys per seeded partition.
+    defaultValue: "200000"
+    required: true
+  - name: SEED_TAG
+    inputType: FreeText
+    description: >-
+      Id tag of the seed keys. Blank = s. A different tag gives a second seed of the same
+      RUN_ID distinct keys.
+    defaultValue: ""
+    required: false
+  - name: SEED_RATE
+    inputType: FreeText
+    description: Seed msgs/s, total.
+    defaultValue: "20000"
+    required: true
+  - name: SEED_AGE_S
+    inputType: FreeText
+    description: Blank = TTL_SECONDS + 3600. Seed keys carry timestamp now - SEED_AGE_S.
+    defaultValue: ""
+    required: false
+  - name: TTL_SECONDS
+    inputType: FreeText
+    description: Must equal the dedup's TTL_SECONDS.
+    defaultValue: "3600"
+    required: true
+  - name: TRICKLE_PER_PARTITION_PER_S
+    inputType: FreeText
+    description: New keys per partition per second after the trigger.
+    defaultValue: "2"
+    required: true
+  - name: TRICKLE_S
+    inputType: FreeText
+    description: Trickle duration in seconds.
+    defaultValue: "600"
+    required: true
+  - name: BURST_COUNT
+    inputType: FreeText
+    description: Keys of the burst phase, round-robin over every partition.
+    defaultValue: "66000"
+    required: true
+  - name: BURST_RATE
+    inputType: FreeText
+    description: Burst msgs/s.
+    defaultValue: "1000"
+    required: true
+  - name: EXIT_WHEN_DONE
+    inputType: FreeText
+    description: true exits after the phase (L2 only); false idles.
+    defaultValue: "false"
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: Logging level; PHASE COMPLETE is INFO.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

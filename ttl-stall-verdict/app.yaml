@@ -1,0 +1,41 @@
+name: ttl-stall-verdict
+language: python
+variables:
+  - name: input
+    inputType: InputTopic
+    description: Every measurement record of the dedup and the generator.
+    defaultValue: stall-results
+    required: true
+  - name: output
+    inputType: OutputTopic
+    description: One record per scenario row plus a summary.
+    defaultValue: stall-verdict
+    required: true
+  - name: RUN_IDS
+    inputType: FreeText
+    description: Comma list of runs to judge; blank = every run found.
+    defaultValue: ""
+    required: false
+  - name: CONSUMER_GROUP_PREFIX
+    inputType: FreeText
+    description: A random suffix is added per start, so every start reads from earliest.
+    defaultValue: stall_verdict
+    required: true
+  - name: IDLE_TIMEOUT_S
+    inputType: FreeText
+    description: Idle timeout of app.run(); the Job prints after it expires.
+    defaultValue: "20"
+    required: true
+  - name: MAX_RECORDS
+    inputType: FreeText
+    description: Cap on collected records (app.run(count=...)).
+    defaultValue: "3000000"
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: Logging level for the startup block; the tables are printed.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

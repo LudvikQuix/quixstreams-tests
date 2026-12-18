@@ -12,6 +12,7 @@ state/
 
 # collector output, one directory per run id
 dev-planning/session-windows-live/results/
+dev-planning/ttl-sweep-tombstone-traversal/results/
 
 # scratch
 .tmp/

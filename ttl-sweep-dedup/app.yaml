@@ -1,0 +1,90 @@
+name: ttl-sweep-dedup
+language: python
+variables:
+  - name: input
+    inputType: InputTopic
+    description: Generator output (1 partition).
+    defaultValue: sweep-in
+    required: true
+  - name: output
+    inputType: OutputTopic
+    description: Admitted ids.
+    defaultValue: sweep-out
+    required: true
+  - name: results
+    inputType: OutputTopic
+    description: Every measurement record (spec 7.2), produced non-transactionally.
+    defaultValue: sweep-results
+    required: true
+  - name: RUN_ID
+    inputType: FreeText
+    description: >-
+      Build label w<8|64><p|f><s|m|l><letter>, no hyphen. Consumer group is
+      sweep-dedup-<RUN_ID>; all four runs of one build share it and its store.
+    defaultValue: l3w8a
+    required: true
+  - name: ARM
+    inputType: FreeText
+    description: build, A or B. Only A and B rows reach the CSV.
+    defaultValue: build
+    required: true
+  - name: LEVEL
+    inputType: FreeText
+    description: Label only (L2, L3).
+    defaultValue: L3
+    required: true
+  - name: TTL_SECONDS
+    inputType: FreeText
+    description: ttl= of every state.set. Must equal the generator's.
+    defaultValue: "43200"
+    required: true
+  - name: WRITE_BUFFER_MIB
+    inputType: FreeText
+    description: RocksDBOptions write_buffer_size in MiB (8 or 64).
+    defaultValue: "8"
+    required: true
+  - name: TTL_CHANGELOG_TOMBSTONES
+    inputType: FreeText
+    description: true = sweep in prepare() (ON path); false = sweep in write() (OFF path).
+    defaultValue: "true"
+    required: true
+  - name: COLD_READS
+    inputType: FreeText
+    description: >-
+      true = no block cache, and the page cache of every live SST is dropped after
+      each commit in arms A and B.
+    defaultValue: "true"
+    required: true
+  - name: COMPACT_INDEX_AT_START
+    inputType: FreeText
+    description: true = compact the index column family of the closed store before app.run().
+    defaultValue: "false"
+    required: true
+  - name: PREFIX_TARGET
+    inputType: FreeText
+    description: Prefix keys seeded for this build (0 for arm B). Label for validity flag V5.
+    defaultValue: "0"
+    required: true
+  - name: STORAGE_LABEL
+    inputType: FreeText
+    description: Storage label of the CSV at L3 (platform). At L2 the limit comes from segments.csv.
+    defaultValue: platform
+    required: true
+  - name: PROBE_MIB
+    inputType: FreeText
+    description: 0 = off; else MiB of the startup read probe of the state volume.
+    defaultValue: "0"
+    required: true
+  - name: STATS_INTERVAL_S
+    inputType: FreeText
+    description: Seconds between progress records and stdout status lines.
+    defaultValue: "5"
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: Stdout logging level. The three SDK loggers the rig parses run at DEBUG.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

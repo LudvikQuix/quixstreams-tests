@@ -1,0 +1,115 @@
+name: ttl-stall-dedup
+language: python
+variables:
+  - name: input
+    inputType: InputTopic
+    description: Generator output (8 partitions).
+    defaultValue: stall-in
+    required: true
+  - name: output
+    inputType: OutputTopic
+    description: Admitted ids, produced inside the exactly-once transaction.
+    defaultValue: stall-out
+    required: true
+  - name: results
+    inputType: OutputTopic
+    description: Every measurement record (spec 8.4), produced non-transactionally.
+    defaultValue: stall-results
+    required: true
+  - name: RUN_ID
+    inputType: FreeText
+    description: >-
+      Run label, no hyphen. Consumer group is stall-dedup-<RUN_ID>, so a new RUN_ID
+      means a fresh store and changelog.
+    defaultValue: p0
+    required: true
+  - name: SCENARIO
+    inputType: FreeText
+    description: Label only (P0, S0, S1, S1x, S2, S3, S4a, S4b, S5).
+    defaultValue: P0
+    required: true
+  - name: LEVEL
+    inputType: FreeText
+    description: Label only (L2, L3).
+    defaultValue: L3
+    required: true
+  - name: TTL_SECONDS
+    inputType: FreeText
+    description: ttl= of every state.set. Must equal the generator's.
+    defaultValue: "3600"
+    required: true
+  - name: PROCESSING_GUARANTEE
+    inputType: FreeText
+    description: exactly-once or at-least-once.
+    defaultValue: exactly-once
+    required: true
+  - name: COMMIT_INTERVAL_S
+    inputType: FreeText
+    description: Seconds. Blank = library default 5.0.
+    defaultValue: ""
+    required: false
+  - name: TRANSACTION_TIMEOUT_MS
+    inputType: FreeText
+    description: producer transaction.timeout.ms. Blank = librdkafka default 60000.
+    defaultValue: ""
+    required: false
+  - name: MAX_POLL_INTERVAL_MS
+    inputType: FreeText
+    description: >-
+      consumer max.poll.interval.ms. Blank = 300000. Also scales the store open budget
+      (x0.5) and the revoke budget (x0.2).
+    defaultValue: ""
+    required: false
+  - name: SESSION_TIMEOUT_MS
+    inputType: FreeText
+    description: consumer session.timeout.ms. Blank = 45000. Must be <= MAX_POLL_INTERVAL_MS.
+    defaultValue: ""
+    required: false
+  - name: MAX_EVICTIONS_PER_FLUSH
+    inputType: FreeText
+    description: RocksDBOptions max_evictions_per_flush. Blank = 150000.
+    defaultValue: ""
+    required: false
+  - name: OPEN_MAX_RETRIES
+    inputType: FreeText
+    description: RocksDBOptions open_max_retries. Blank = 10.
+    defaultValue: ""
+    required: false
+  - name: BLOCK_CACHE_SIZE
+    inputType: FreeText
+    description: RocksDBOptions block_cache_size in bytes. Blank = 1 GiB.
+    defaultValue: ""
+    required: false
+  - name: THROTTLE_LABEL
+    inputType: FreeText
+    description: Operator's note of the host throttle in force (S2, S4b). Blank = none.
+    defaultValue: ""
+    required: false
+  - name: STATS_INTERVAL_S
+    inputType: FreeText
+    description: Seconds between progress records and stdout status lines.
+    defaultValue: "10"
+    required: true
+  - name: LOG_TAIL_S
+    inputType: FreeText
+    description: 0 = off; else seconds of RocksDB LOG tailing after the first message.
+    defaultValue: "0"
+    required: true
+  - name: LOG_TAIL_PARTITION
+    inputType: FreeText
+    description: Partition whose RocksDB LOG is tailed.
+    defaultValue: "0"
+    required: true
+  - name: PROBE_WRITE_MB
+    inputType: FreeText
+    description: P0 write-test size in MiB; 0 skips the write and fsync tests.
+    defaultValue: "64"
+    required: true
+  - name: LOGLEVEL
+    inputType: FreeText
+    description: Stdout logging level. The four SDK loggers the rig parses run at DEBUG.
+    defaultValue: INFO
+    required: true
+dockerfile: dockerfile
+runEntryPoint: main.py
+defaultFile: main.py

@@ -881,6 +881,460 @@ deployments:
       - name: GF_SERVER_ROOT_URL
     blobStorage:
       bind: true
+  - name: TTL Stall Dedup
+    application: ttl-stall-dedup
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 1000
+        memory: 3000
+      replicas: 1
+    state:
+      enabled: true
+      size: 8
+    desiredStatus: Stopped
+    variables:
+      - name: input
+        inputType: InputTopic
+        description: Generator output (8 partitions).
+        required: true
+        value: stall-in
+      - name: output
+        inputType: OutputTopic
+        description: Admitted ids, produced inside the exactly-once transaction.
+        required: true
+        value: stall-out
+      - name: results
+        inputType: OutputTopic
+        description: Every measurement record (spec 8.4), produced non-transactionally.
+        required: true
+        value: stall-results
+      - name: RUN_ID
+        inputType: FreeText
+        description: Run label, no hyphen; consumer group stall-dedup-<RUN_ID> = fresh store.
+        required: true
+        value: p0
+      - name: SCENARIO
+        inputType: FreeText
+        description: Label only (P0, S0, S1, S1x, S2, S3, S4a, S4b, S5).
+        required: true
+        value: P0
+      - name: LEVEL
+        inputType: FreeText
+        description: Label only (L2, L3).
+        required: true
+        value: L3
+      - name: TTL_SECONDS
+        inputType: FreeText
+        description: ttl= of every state.set. Must equal the generator's.
+        required: true
+        value: "3600"
+      - name: PROCESSING_GUARANTEE
+        inputType: FreeText
+        description: exactly-once or at-least-once.
+        required: true
+        value: exactly-once
+      - name: COMMIT_INTERVAL_S
+        inputType: FreeText
+        description: Seconds. Blank = library default 5.0.
+        required: false
+        value: ""
+      - name: TRANSACTION_TIMEOUT_MS
+        inputType: FreeText
+        description: producer transaction.timeout.ms. Blank = librdkafka default 60000.
+        required: false
+        value: ""
+      - name: MAX_POLL_INTERVAL_MS
+        inputType: FreeText
+        description: consumer max.poll.interval.ms. Blank = 300000; scales open/revoke budgets.
+        required: false
+        value: ""
+      - name: SESSION_TIMEOUT_MS
+        inputType: FreeText
+        description: consumer session.timeout.ms. Blank = 45000. Must be <= MAX_POLL_INTERVAL_MS.
+        required: false
+        value: ""
+      - name: MAX_EVICTIONS_PER_FLUSH
+        inputType: FreeText
+        description: RocksDBOptions max_evictions_per_flush. Blank = 150000.
+        required: false
+        value: ""
+      - name: OPEN_MAX_RETRIES
+        inputType: FreeText
+        description: RocksDBOptions open_max_retries. Blank = 10.
+        required: false
+        value: ""
+      - name: BLOCK_CACHE_SIZE
+        inputType: FreeText
+        description: RocksDBOptions block_cache_size in bytes. Blank = 1 GiB.
+        required: false
+        value: ""
+      - name: THROTTLE_LABEL
+        inputType: FreeText
+        description: Operator's note of the host throttle in force (S2, S4b). Blank = none.
+        required: false
+        value: ""
+      - name: STATS_INTERVAL_S
+        inputType: FreeText
+        description: Seconds between progress records and stdout status lines.
+        required: true
+        value: "10"
+      - name: LOG_TAIL_S
+        inputType: FreeText
+        description: 0 = off; else seconds of RocksDB LOG tailing after the first message.
+        required: true
+        value: "0"
+      - name: LOG_TAIL_PARTITION
+        inputType: FreeText
+        description: Partition whose RocksDB LOG is tailed.
+        required: true
+        value: "0"
+      - name: PROBE_WRITE_MB
+        inputType: FreeText
+        description: P0 write-test size in MiB; 0 skips the write and fsync tests.
+        required: true
+        value: "64"
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Stdout logging level; the four SDK loggers the rig parses run at DEBUG.
+        required: true
+        value: INFO
+  - name: TTL Stall Generator
+    application: ttl-stall-generator
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 500
+      replicas: 1
+    desiredStatus: Stopped
+    variables:
+      - name: output
+        inputType: OutputTopic
+        description: Input topic of TTL Stall Dedup (8 partitions).
+        required: true
+        value: stall-in
+      - name: results
+        inputType: OutputTopic
+        description: gen-phase records, before and after each phase.
+        required: true
+        value: stall-results
+      - name: RUN_ID
+        inputType: FreeText
+        description: Key prefix and payload run_id. Must equal the dedup's RUN_ID.
+        required: true
+        value: p0
+      - name: SCENARIO
+        inputType: FreeText
+        description: Label only; must equal the dedup's SCENARIO.
+        required: true
+        value: P0
+      - name: PHASE
+        inputType: FreeText
+        description: seed, trigger or burst; one phase per start, then the Service idles.
+        required: true
+        value: seed
+      - name: PARTITIONS
+        inputType: FreeText
+        description: Partition count of the output topic.
+        required: true
+        value: "8"
+      - name: SEED_PARTITIONS
+        inputType: FreeText
+        description: Blank = every partition; else an inclusive range a-b (S3 uses 0-3).
+        required: false
+        value: ""
+      - name: KEYS_PER_PARTITION
+        inputType: FreeText
+        description: Seed keys per seeded partition.
+        required: true
+        value: "200000"
+      - name: SEED_RATE
+        inputType: FreeText
+        description: Seed msgs/s, total.
+        required: true
+        value: "20000"
+      - name: SEED_AGE_S
+        inputType: FreeText
+        description: Blank = TTL_SECONDS + 3600. Seed keys carry timestamp now - SEED_AGE_S.
+        required: false
+        value: ""
+      - name: TTL_SECONDS
+        inputType: FreeText
+        description: Must equal the dedup's TTL_SECONDS.
+        required: true
+        value: "3600"
+      - name: TRICKLE_PER_PARTITION_PER_S
+        inputType: FreeText
+        description: New keys per partition per second after the trigger.
+        required: true
+        value: "2"
+      - name: TRICKLE_S
+        inputType: FreeText
+        description: Trickle duration in seconds.
+        required: true
+        value: "600"
+      - name: BURST_COUNT
+        inputType: FreeText
+        description: Keys of the burst phase, round-robin over every partition.
+        required: true
+        value: "66000"
+      - name: BURST_RATE
+        inputType: FreeText
+        description: Burst msgs/s.
+        required: true
+        value: "1000"
+      - name: EXIT_WHEN_DONE
+        inputType: FreeText
+        description: true exits after the phase (L2 only); false idles.
+        required: true
+        value: "false"
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Logging level; PHASE COMPLETE is INFO.
+        required: true
+        value: INFO
+  - name: TTL Stall Verdict
+    application: ttl-stall-verdict
+    version: latest
+    deploymentType: Job
+    resources:
+      limits:
+        cpu: 500
+        memory: 1000
+    variables:
+      - name: input
+        inputType: InputTopic
+        description: Every measurement record of the dedup and the generator.
+        required: true
+        value: stall-results
+      - name: output
+        inputType: OutputTopic
+        description: One record per scenario row plus a summary.
+        required: true
+        value: stall-verdict
+      - name: RUN_IDS
+        inputType: FreeText
+        description: Comma list of runs to judge; blank = every run found.
+        required: false
+        value: ""
+      - name: CONSUMER_GROUP_PREFIX
+        inputType: FreeText
+        description: A random suffix is added per start, so every start reads from earliest.
+        required: true
+        value: stall_verdict
+      - name: IDLE_TIMEOUT_S
+        inputType: FreeText
+        description: Idle timeout of app.run(); the Job prints after it expires.
+        required: true
+        value: "20"
+      - name: MAX_RECORDS
+        inputType: FreeText
+        description: Cap on collected records (app.run(count=...)).
+        required: true
+        value: "3000000"
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Logging level for the startup block; the tables are printed.
+        required: true
+        value: INFO
+  - name: TTL Sweep Dedup
+    application: ttl-sweep-dedup
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 1000
+        memory: 1024
+      replicas: 1
+    state:
+      enabled: true
+      size: 4
+    desiredStatus: Stopped
+    variables:
+      - name: input
+        inputType: InputTopic
+        description: Generator output (1 partition).
+        required: true
+        value: sweep-in
+      - name: output
+        inputType: OutputTopic
+        description: Admitted ids.
+        required: true
+        value: sweep-out
+      - name: results
+        inputType: OutputTopic
+        description: Every measurement record (spec 7.2), produced non-transactionally.
+        required: true
+        value: sweep-results
+      - name: RUN_ID
+        inputType: FreeText
+        description: Build label w<8|64><p|f><s|m|l><letter>, no hyphen. Consumer group is sweep-dedup-<RUN_ID>; all four runs of one build share it and its store.
+        required: true
+        value: l3w8a
+      - name: ARM
+        inputType: FreeText
+        description: build, A or B. Only A and B rows reach the CSV.
+        required: true
+        value: build
+      - name: LEVEL
+        inputType: FreeText
+        description: Label only (L2, L3).
+        required: true
+        value: L3
+      - name: TTL_SECONDS
+        inputType: FreeText
+        description: ttl= of every state.set. Must equal the generator's.
+        required: true
+        value: "43200"
+      - name: WRITE_BUFFER_MIB
+        inputType: FreeText
+        description: RocksDBOptions write_buffer_size in MiB (8 or 64).
+        required: true
+        value: "8"
+      - name: TTL_CHANGELOG_TOMBSTONES
+        inputType: FreeText
+        description: true = sweep in prepare() (ON path); false = sweep in write() (OFF path).
+        required: true
+        value: "true"
+      - name: COLD_READS
+        inputType: FreeText
+        description: true = no block cache, and the page cache of every live SST is dropped after each commit in arms A and B.
+        required: true
+        value: "true"
+      - name: COMPACT_INDEX_AT_START
+        inputType: FreeText
+        description: true = compact the index column family of the closed store before app.run().
+        required: true
+        value: "false"
+      - name: PREFIX_TARGET
+        inputType: FreeText
+        description: Prefix keys seeded for this build (0 for arm B). Label for validity flag V5.
+        required: true
+        value: "0"
+      - name: STORAGE_LABEL
+        inputType: FreeText
+        description: Storage label of the CSV at L3 (platform). At L2 the limit comes from segments.csv.
+        required: true
+        value: platform
+      - name: PROBE_MIB
+        inputType: FreeText
+        description: 0 = off; else MiB of the startup read probe of the state volume.
+        required: true
+        value: "0"
+      - name: STATS_INTERVAL_S
+        inputType: FreeText
+        description: Seconds between progress records and stdout status lines.
+        required: true
+        value: "5"
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Stdout logging level. The three SDK loggers the rig parses run at DEBUG.
+        required: true
+        value: INFO
+  - name: TTL Sweep Generator
+    application: ttl-stall-generator
+    version: latest
+    deploymentType: Service
+    resources:
+      limits:
+        cpu: 500
+        memory: 500
+      replicas: 1
+    desiredStatus: Stopped
+    variables:
+      - name: output
+        inputType: OutputTopic
+        description: Input topic of TTL Stall Dedup (8 partitions).
+        required: true
+        value: sweep-in
+      - name: results
+        inputType: OutputTopic
+        description: gen-phase records, before and after each phase.
+        required: true
+        value: sweep-results
+      - name: RUN_ID
+        inputType: FreeText
+        description: Key prefix and payload run_id. Must equal the dedup's RUN_ID.
+        required: true
+        value: l3w8a
+      - name: SCENARIO
+        inputType: FreeText
+        description: Label only; must equal the dedup's SCENARIO.
+        required: true
+        value: SWEEP
+      - name: PHASE
+        inputType: FreeText
+        description: seed, trigger or burst. One phase per start; the Service then idles so a restart cannot replay it.
+        required: true
+        value: seed
+      - name: PARTITIONS
+        inputType: FreeText
+        description: Partition count of the output topic.
+        required: true
+        value: "1"
+      - name: SEED_PARTITIONS
+        inputType: FreeText
+        description: Blank = every partition; else an inclusive range a-b (S3 uses 0-3).
+        required: false
+        value: ""
+      - name: KEYS_PER_PARTITION
+        inputType: FreeText
+        description: Seed keys per seeded partition.
+        required: true
+        value: "0"
+      - name: SEED_TAG
+        inputType: FreeText
+        description: Id tag of the seed keys. Blank = s. A different tag gives a second seed of the same RUN_ID distinct keys.
+        required: false
+        value: p
+      - name: SEED_RATE
+        inputType: FreeText
+        description: Seed msgs/s, total.
+        required: true
+        value: "20000"
+      - name: SEED_AGE_S
+        inputType: FreeText
+        description: Blank = TTL_SECONDS + 3600. Seed keys carry timestamp now - SEED_AGE_S.
+        required: false
+        value: ""
+      - name: TTL_SECONDS
+        inputType: FreeText
+        description: Must equal the dedup's TTL_SECONDS.
+        required: true
+        value: "43200"
+      - name: TRICKLE_PER_PARTITION_PER_S
+        inputType: FreeText
+        description: New keys per partition per second after the trigger.
+        required: true
+        value: "2"
+      - name: TRICKLE_S
+        inputType: FreeText
+        description: Trickle duration in seconds.
+        required: true
+        value: "14400"
+      - name: BURST_COUNT
+        inputType: FreeText
+        description: Keys of the burst phase, round-robin over every partition.
+        required: true
+        value: "66000"
+      - name: BURST_RATE
+        inputType: FreeText
+        description: Burst msgs/s.
+        required: true
+        value: "1000"
+      - name: EXIT_WHEN_DONE
+        inputType: FreeText
+        description: true exits after the phase (L2 only); false idles.
+        required: true
+        value: "false"
+      - name: LOGLEVEL
+        inputType: FreeText
+        description: Logging level; PHASE COMPLETE is INFO.
+        required: true
+        value: INFO
 
 # This section describes the Topics of the data pipeline
 topics:
@@ -944,3 +1398,31 @@ topics:
     configuration:
       partitions: 1
       retentionInMinutes: 1440
+  - name: stall-in
+    configuration:
+      partitions: 8
+      retentionInMinutes: 1440
+  - name: stall-out
+    configuration:
+      partitions: 8
+      retentionInMinutes: 1440
+  - name: stall-results
+    configuration:
+      partitions: 1
+      retentionInMinutes: 10080
+  - name: stall-verdict
+    configuration:
+      partitions: 1
+      retentionInMinutes: 10080
+  - name: sweep-in
+    configuration:
+      partitions: 1
+      retentionInMinutes: 2880
+  - name: sweep-out
+    configuration:
+      partitions: 1
+      retentionInMinutes: 1440
+  - name: sweep-results
+    configuration:
+      partitions: 1
+      retentionInMinutes: 10080
