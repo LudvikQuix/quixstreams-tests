@@ -883,7 +883,7 @@ deployments:
       limits:
         cpu: 500
         memory: 500
-    desiredStatus: Stopped
+    desiredStatus: Running
     variables:
       - name: output
         value: sweep-in
