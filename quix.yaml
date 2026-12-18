@@ -873,8 +873,8 @@ deployments:
       size: 4
     desiredStatus: Stopped
     variables:
-      - name: PROBE_MIB
-        value: 128
+      - name: COMPACT_INDEX_AT_START
+        value: true
   - name: TTL Sweep Generator
     application: ttl-stall-generator
     version: latest
