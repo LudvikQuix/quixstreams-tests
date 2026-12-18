@@ -871,7 +871,7 @@ deployments:
     state:
       enabled: true
       size: 4
-    desiredStatus: Running
+    desiredStatus: Stopped
     variables:
       - name: PROBE_MIB
         value: 128
