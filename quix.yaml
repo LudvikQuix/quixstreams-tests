@@ -896,7 +896,7 @@ deployments:
       - name: SCENARIO
         value: SWEEP
       - name: PHASE
-        value: trigger
+        value: burst
       - name: PARTITIONS
         value: 1
       - name: KEYS_PER_PARTITION
@@ -909,6 +909,8 @@ deployments:
         value: 43200
       - name: TRICKLE_S
         value: 14400
+      - name: BURST_COUNT
+        value: 400000
 
 # This section describes the Topics of the data pipeline
 topics:
