@@ -896,7 +896,7 @@ deployments:
       - name: PARTITIONS
         value: 1
       - name: KEYS_PER_PARTITION
-        value: 0
+        value: 104000
       - name: SEED_TAG
         value: p
       - name: TTL_SECONDS
